@@ -242,7 +242,7 @@
 
     settleDialog();
     activeAnimations = [];
-  }  }
+  }
 
   async function closeProducts() {
     if (!open || closing) return;
