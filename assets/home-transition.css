@@ -25,7 +25,7 @@ body.products-entering>header,body.products-entering>main,body.products-entering
 .wordmark-j,.wordmark-o,.wordmark-s{display:inline-block;opacity:0;transform:translateY(9px) scale(.94);transform-origin:50% 80%;will-change:transform,opacity}
 .wordmark-j.is-visible,.wordmark-o.is-visible,.wordmark-s.is-visible{opacity:1;transform:none;animation:wordmark-arrive .5s cubic-bezier(.16,.82,.22,1) both}
 .wordmark-ibidy{display:inline-flex;align-items:baseline}.wordmark-ibidy span{display:inline-block;opacity:0;transform:translateY(.26em) rotate(3deg);filter:blur(7px);will-change:transform,opacity,filter}
-.products-world.reveal-letters .wordmark-ibidy span{animation:letter-arrive .52s cubic-bezier(.16,.82,.22,1) both;animation-delay:calc(.68s + var(--letter-order)*.085s)}
+.products-world.reveal-letters .wordmark-ibidy span{animation:letter-arrive .42s cubic-bezier(.16,.82,.22,1) both;animation-delay:calc(.08s + var(--letter-order)*.065s)}
 .wordmark-o{margin-left:.025em}.wordmark-s{margin-left:-.015em}
 @keyframes letter-arrive{to{opacity:1;transform:translateY(0) rotate(0);filter:blur(0)}}
 @keyframes wordmark-arrive{0%{opacity:0;transform:translateY(12px) scale(.78);filter:blur(5px)}72%{opacity:1;transform:translateY(-3px) scale(1.04);filter:blur(0)}100%{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}

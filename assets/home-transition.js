@@ -29,6 +29,12 @@
     activeAnimations.push(animation);
     return animation;
   };
+  const waitForCssAnimation = (element, animationName) => {
+    const animation = element.getAnimations().find(candidate => candidate.animationName === animationName);
+    if (!animation) return Promise.resolve();
+    track(animation);
+    return animation.finished.catch(() => {});
+  };
   const cancelAnimations = () => {
     activeAnimations.forEach(animation => {
       try { animation.cancel(); } catch (_) { /* already finished */ }
@@ -123,7 +129,6 @@
     const o = makeLayer(ringStage, 'flight-o', centerX, centerY, ringSize, sourceColor);
     const s = makeLayer(ringStage, 'flight-s', centerX, centerY, sSize, sourceColor);
     makeSparks(centerX, centerY);
-    world.classList.add('reveal-letters');
     world.dataset.state = 'assembling';
 
     track(trigger.animate([
@@ -154,14 +159,8 @@
     const flight = track(j.animate([
       { left: `${jStartLeft}px`, top: `${jStartTop}px`, transform: `rotate(${startAngle + 1440}deg) scale(1.18)`, opacity: 1, offset: 0 },
       { left: `${jTargetLeft + 30}px`, top: `${jTargetTop - 22}px`, transform: `rotate(${startAngle + 1740}deg) scale(${jScale * 1.16})`, opacity: 1, offset: .76, easing: 'cubic-bezier(.12,.92,.2,1)' },
-      { left: `${jTargetLeft}px`, top: `${jTargetTop}px`, transform: `rotate(${startAngle + 1800}deg) scale(${jScale})`, opacity: .025, offset: 1 }
+      { left: `${jTargetLeft}px`, top: `${jTargetTop}px`, transform: `rotate(${startAngle + 1800}deg) scale(${jScale})`, opacity: 0, offset: 1 }
     ], { duration: 720, fill: 'forwards', easing: 'cubic-bezier(.16,.88,.2,1)' }));
-
-    flight.finished.then(() => {
-      if (closing) return;
-      j.remove();
-      wordJ.classList.add('is-visible');
-    }).catch(() => {});
 
     await wait(180);
     if (closing) return;
@@ -183,28 +182,67 @@
     const oScale = oTarget.height / (ringSize * .95);
     const sScale = sTarget.height / (sSize * .95);
 
-    const oAnimation = track(o.animate([
-      { left: `${oStartLeft}px`, top: `${oStartTop}px`, transform: 'scale(1)', opacity: 1, backgroundColor: sourceColor, offset: 0 },
-      { left: `${oStartLeft + (oTargetLeft - oStartLeft) * .24}px`, top: `${oStartTop + (oTargetTop - oStartTop) * .24}px`, transform: `scale(${oScale * .18})`, opacity: 1, backgroundColor: '#fff', offset: .18 },
-      { left: `${oStartLeft + (oTargetLeft - oStartLeft) * .72}px`, top: `${oStartTop + (oTargetTop - oStartTop) * .72}px`, transform: `scale(${oScale * .62})`, opacity: 1, backgroundColor: '#fff', offset: .68 },
-      { left: `${oTargetLeft}px`, top: `${oTargetTop}px`, transform: `scale(${oScale})`, opacity: .025, backgroundColor: '#fff', offset: 1 }
-    ], { duration: 940, fill: 'forwards', easing: 'cubic-bezier(.18,.76,.2,1)' }));
-    const sAnimation = track(s.animate([
-      { left: `${sStartLeft}px`, top: `${sStartTop}px`, transform: 'scale(1)', opacity: 1, backgroundColor: sourceColor, offset: 0 },
-      { left: `${sStartLeft + (sTargetLeft - sStartLeft) * .24}px`, top: `${sStartTop + (sTargetTop - sStartTop) * .24}px`, transform: `scale(${sScale * .18})`, opacity: 1, backgroundColor: '#fff', offset: .18 },
-      { left: `${sStartLeft + (sTargetLeft - sStartLeft) * .72}px`, top: `${sStartTop + (sTargetTop - sStartTop) * .72}px`, transform: `scale(${sScale * .62})`, opacity: 1, backgroundColor: '#fff', offset: .68 },
-      { left: `${sTargetLeft}px`, top: `${sTargetTop}px`, transform: `scale(${sScale})`, opacity: .025, backgroundColor: '#fff', offset: 1 }
-    ], { duration: 940, fill: 'forwards', easing: 'cubic-bezier(.18,.76,.2,1)' }));
+    const glyphFlightFrames = (startLeft, startTop, targetLeft, targetTop, targetScale) => {
+      const mix = (start, target, progress) => start + (target - start) * progress;
+      return [
+        { left: `${startLeft}px`, top: `${startTop}px`, transform: 'scale(1)', opacity: 1, backgroundColor: sourceColor, offset: 0 },
+        {
+          left: `${mix(startLeft, targetLeft, .56)}px`,
+          top: `${mix(startTop, targetTop, .56)}px`,
+          transform: `scale(${mix(1, targetScale, .56)})`,
+          opacity: 1,
+          backgroundColor: '#fff',
+          offset: .56
+        },
+        {
+          left: `${mix(startLeft, targetLeft, .92)}px`,
+          top: `${mix(startTop, targetTop, .92)}px`,
+          transform: `scale(${targetScale * 1.035})`,
+          opacity: .42,
+          backgroundColor: '#fff',
+          offset: .86
+        },
+        { left: `${targetLeft}px`, top: `${targetTop}px`, transform: `scale(${targetScale})`, opacity: 0, backgroundColor: '#fff', offset: 1 }
+      ];
+    };
 
-    await Promise.allSettled([flight.finished, oAnimation.finished, sAnimation.finished]);
+    const flightOptions = { duration: 940, fill: 'forwards', easing: 'cubic-bezier(.2,.76,.2,1)' };
+    const oAnimation = track(o.animate(
+      glyphFlightFrames(oStartLeft, oStartTop, oTargetLeft, oTargetTop, oScale),
+      flightOptions
+    ));
+    const sAnimation = track(s.animate(
+      glyphFlightFrames(sStartLeft, sStartTop, sTargetLeft, sTargetTop, sScale),
+      flightOptions
+    ));
+
+    await Promise.allSettled([flight.finished]);
     if (closing) return;
-    o.remove();
-    s.remove();
+
+    j.remove();
+    wordJ.classList.add('is-visible');
     wordO.classList.add('is-visible');
     wordS.classList.add('is-visible');
+
+    await Promise.allSettled([
+      waitForCssAnimation(wordJ, 'wordmark-arrive'),
+      waitForCssAnimation(wordO, 'wordmark-arrive'),
+      waitForCssAnimation(wordS, 'wordmark-arrive'),
+      oAnimation.finished,
+      sAnimation.finished
+    ]);
+    if (closing) return;
+
+    o.remove();
+    s.remove();
+    world.classList.add('reveal-letters');
+
+    await Promise.allSettled(letters.map(letter => waitForCssAnimation(letter, 'letter-arrive')));
+    if (closing) return;
+
     settleDialog();
     activeAnimations = [];
-  }
+  }  }
 
   async function closeProducts() {
     if (!open || closing) return;
