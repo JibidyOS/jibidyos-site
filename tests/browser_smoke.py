@@ -152,6 +152,15 @@ def main():
             command('Emulation.setEmulatedMedia', {'features':[{'name':'prefers-color-scheme','value':'dark'}]})
             evaluate("document.getElementById('light').click()")
             light_before=assert_palette(False)
+            def assert_clean_dial():
+                panel=evaluate("""(() => {
+                  const d=document.getElementById('jos-dial'),s=getComputedStyle(d);
+                  return {background:s.backgroundColor,image:s.backgroundImage,grid:!!d.querySelector('.dial-grid'),
+                    orbit:!!d.querySelector('.dial-orbit'),nodes:d.querySelectorAll('.dial-node').length};
+                })()""")
+                assert panel=={'background':'rgba(0, 0, 0, 0)','image':'none','grid':False,'orbit':True,'nodes':4}, panel
+            assert_clean_dial()
+
             root_node = command('DOM.getDocument')['root']['nodeId']
             button_node = command('DOM.querySelector', {
                 'nodeId': root_node, 'selector': '#products-trigger'
@@ -353,6 +362,7 @@ def main():
             command('Emulation.setEmulatedMedia', {'features':[{'name':'prefers-color-scheme','value':'light'}]})
             evaluate("document.getElementById('dark').click()")
             dark_before=assert_palette(True)
+            assert_clean_dial()
             command('Input.dispatchMouseEvent', {'type': 'mouseMoved', 'x': mx, 'y': my})
             command('Input.dispatchMouseEvent', {'type': 'mousePressed', 'x': mx, 'y': my, 'button': 'left', 'clickCount': 1})
             mobile_down = evaluate("""(() => {const b=document.getElementById('products-trigger'),r=b.getBoundingClientRect();return {rect:[r.x,r.y,r.width,r.height],transform:getComputedStyle(b).transform}})()""")

@@ -1,5 +1,4 @@
 /* The home dial is built from the accepted JOS mark's separate J, O and S layers. */
-.dial-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(115,153,204,.095) 1px,transparent 1px),linear-gradient(90deg,rgba(115,153,204,.095) 1px,transparent 1px);background-size:24px 24px;pointer-events:none}
 .dial-orbit{position:absolute;left:50%;top:50%;width:80%;height:80%;border:1px solid var(--ink);border-radius:50%;opacity:.28;transform:translate(-50%,-50%);pointer-events:none}
 .dial-node{position:absolute;width:9px;height:9px;border-radius:50%;background:var(--ink);opacity:.86;z-index:2;pointer-events:none}
 .dial-node--top{left:calc(50% - 4.5px);top:9.2%}.dial-node--right{right:9.2%;top:calc(50% - 4.5px)}.dial-node--bottom{left:calc(50% - 4.5px);bottom:9.2%}.dial-node--left{left:9.2%;top:calc(50% - 4.5px)}
