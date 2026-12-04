@@ -327,6 +327,8 @@
     if (scrollbarCompensation > 0) {
       document.body.style.paddingRight = `${existingBodyPadding + scrollbarCompensation}px`;
     }
+    const startAngle = rotationOf(getComputedStyle(dialJ).transform);
+    dial.classList.remove('is-pointer-hovered');
     closeButton.focus({ preventScroll: true });
     await nextFrame();
 
@@ -343,7 +345,6 @@
     const jMaskSize = rect.width * 0.92;
     const oMaskSize = dialCore.offsetWidth;
     const sMaskSize = oMaskSize * 0.8215;
-    const startAngle = rotationOf(getComputedStyle(dialJ).transform);
     const finalRotation = Math.ceil((startAngle + 1080) / 360) * 360;
     const spinMiddle = startAngle + (finalRotation - startAngle) * 0.58;
 
@@ -436,6 +437,15 @@
     }
   });
 
+  dial.addEventListener('pointerenter', event => {
+    if (event.pointerType === 'mouse' || event.pointerType === 'pen') {
+      dial.classList.add('is-pointer-hovered');
+    }
+  });
+  const clearDialHover = () => dial.classList.remove('is-pointer-hovered');
+  dial.addEventListener('pointerleave', clearDialHover);
+  dial.addEventListener('pointercancel', clearDialHover);
+  window.addEventListener('blur', clearDialHover);
   trigger.addEventListener('click', openProducts);
   closeButton.addEventListener('click', closeProducts);
 })();
