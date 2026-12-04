@@ -157,6 +157,22 @@ def main():
               return {rect:[r.x,r.y,r.width,r.height],transform:getComputedStyle(b).transform};
             })()""")
             assert_same_rect(geometry['base'], geometry['pointer-down'], 'pointer down')
+            evaluate("""(() => {
+              window.typingTrace = [];
+              const world=document.getElementById('products-world');
+              const tick=()=> {
+                const glyphs=['j','o','s'].map(k=>world.querySelector('[data-wordmark-'+k+']'));
+                const rects=glyphs.map(g=>g.querySelector('path').getBoundingClientRect());
+                if (['abbreviation','typing','open'].includes(world.dataset.state)) {
+                  window.typingTrace.push({state:world.dataset.state,
+                    x:rects.map(r=>r.x),jRight:rects[0].right,
+                    letters:world.querySelectorAll('[data-letter-order].is-visible').length,
+                    visible:glyphs.every(g=>getComputedStyle(g).opacity==='1'),
+                    flights:world.querySelectorAll('.flight-layer').length});
+                }
+                if(world.dataset.state!=='open')requestAnimationFrame(tick);
+              }; requestAnimationFrame(tick);
+            })()""")
             command('Input.dispatchMouseEvent', {
                 'type': 'mouseReleased', 'x': x, 'y': y, 'button': 'left', 'clickCount': 1
             })
@@ -204,6 +220,23 @@ def main():
                 targetPathsMatch:Object.fromEntries(Object.entries(paths).map(([key,path])=>
                   [key,path?.getAttribute('d')===format(data.glyphs[key].target,data.glyphs[key].contours)]))};
             })()""")
+            trace = evaluate("window.typingTrace")
+            abbreviation = [frame for frame in trace if frame['state'] == 'abbreviation']
+            if not abbreviation or any(frame['letters'] or not frame['visible'] or frame['flights']
+                                       for frame in abbreviation):
+                raise AssertionError('JOS must land before any typed letter')
+            first, last = abbreviation[0], trace[-1]
+            if not 0 < first['x'][1] - first['jRight'] < 20:
+                raise AssertionError(f'Initial JOS has an incorrect gap: {first}')
+            if set(frame['letters'] for frame in trace) != set(range(6)):
+                raise AssertionError('Letters did not appear in five distinct steps')
+            for a, b in zip(trace, trace[1:]):
+                if abs(a['x'][0] - b['x'][0]) > .05 or b['x'][1] < a['x'][1] - .05:
+                    raise AssertionError('J moved or O slid backwards')
+                if abs((a['x'][2] - a['x'][1]) - (b['x'][2] - b['x'][1])) > .05:
+                    raise AssertionError('O/S spacing changed')
+            if last['x'][1] - first['x'][1] < 100:
+                raise AssertionError('OS did not move far enough during typing')
             if final['state'] != 'open' or final['contentOpacity'] != '1':
                 raise AssertionError(f'Product world did not settle: {final}')
             if final['visibleGlyphs'] != 8 or final['flightLayers'] != 0:
@@ -259,6 +292,7 @@ def main():
 
             print(json.dumps({'result': 'PASS', 'buttonGeometry': geometry,
                               'midMorph': {'pathChanged': True, 'opacity': mid['opacity'], 'state': mid['state']},
+                              'typing': {'frames': len(trace), 'initial': first, 'final': last},
                               'final': final, 'closed': closed, 'mobile': mobile_final}, indent=2))
     finally:
         if ws:
