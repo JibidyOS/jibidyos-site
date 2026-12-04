@@ -49,11 +49,11 @@
   };
   const makeLayer = (stage, className, centerX, centerY, size, color) => {
     const layer = document.createElement('span');
-    layer.className = `flight-layer ${className}`;
-    layer.style.left = `${centerX - size / 2}px`;
-    layer.style.top = `${centerY - size / 2}px`;
-    layer.style.width = `${size}px`;
-    layer.style.height = `${size}px`;
+    layer.className = 'flight-layer ' + className;
+    layer.style.left = (centerX - size / 2) + 'px';
+    layer.style.top = (centerY - size / 2) + 'px';
+    layer.style.width = size + 'px';
+    layer.style.height = size + 'px';
     layer.style.backgroundColor = color;
     stage.append(layer);
     return layer;
@@ -61,8 +61,8 @@
   const makeSparks = (x, y) => {
     const field = document.createElement('div');
     field.className = 'spark-field';
-    field.style.left = `${x}px`;
-    field.style.top = `${y}px`;
+    field.style.left = x + 'px';
+    field.style.top = y + 'px';
     const specs = [
       [-168, 30, 112, 0.00, false], [-143, 38, 146, 0.04, false], [-116, 24, 96, 0.09, true],
       [-82, 32, 132, 0.02, false], [-48, 26, 108, 0.11, false], [-18, 40, 158, 0.06, true],
@@ -73,10 +73,10 @@
     specs.forEach(([angle, length, distance, delay, warm]) => {
       const spark = document.createElement('span');
       spark.className = warm ? 'spark spark--warm' : 'spark';
-      spark.style.setProperty('--angle', `${angle}deg`);
-      spark.style.setProperty('--length', `${length}px`);
-      spark.style.setProperty('--distance', `${distance}px`);
-      spark.style.setProperty('--delay', `${delay}s`);
+      spark.style.setProperty('--angle', angle + 'deg');
+      spark.style.setProperty('--length', length + 'px');
+      spark.style.setProperty('--distance', distance + 'px');
+      spark.style.setProperty('--delay', delay + 's');
       field.append(spark);
     });
     jStage.append(field);
@@ -92,6 +92,15 @@
   const settleDialog = () => {
     world.dataset.state = 'open';
     worldContent.inert = false;
+  };
+  const mix = (start, end, progress) => start + (end - start) * progress;
+  const targetGeometry = (rect, sourceSize) => {
+    const scale = Math.min(rect.width, rect.height) / sourceSize;
+    return {
+      left: rect.left + rect.width / 2 - sourceSize / 2,
+      top: rect.top + rect.height / 2 - sourceSize / 2,
+      scale
+    };
   };
 
   async function openProducts() {
@@ -124,122 +133,70 @@
     const sSize = sourceSize * (460 / 1254);
     const sourceColor = getComputedStyle(dialJ).backgroundColor || '#fff';
     const startAngle = rotationOf(getComputedStyle(dialJ).transform);
+    const finalRotation = Math.ceil((startAngle + 1080) / 360) * 360;
+    const spinMiddle = startAngle + (finalRotation - startAngle) * 0.58;
 
     const j = makeLayer(jStage, 'flight-j', centerX, centerY, sourceSize, sourceColor);
-    const o = makeLayer(ringStage, 'flight-o', centerX, centerY, ringSize, sourceColor);
-    const s = makeLayer(ringStage, 'flight-s', centerX, centerY, sSize, sourceColor);
+    const o = makeLayer(ringStage, 'flight-o', centerX, centerY, ringSize, '#fff');
+    const s = makeLayer(ringStage, 'flight-s', centerX, centerY, sSize, '#fff');
     makeSparks(centerX, centerY);
     world.dataset.state = 'assembling';
 
-    track(trigger.animate([
-      { scale: '1' },
-      { scale: '1.16', offset: 0.42 },
-      { scale: '.98', offset: 0.72 },
-      { scale: '1' }
-    ], { duration: 470, easing: 'cubic-bezier(.18,.82,.24,1)' }));
-
     const spin = track(j.animate([
-      { transform: `rotate(${startAngle}deg) scale(1)`, backgroundColor: sourceColor, offset: 0 },
-      { transform: `rotate(${startAngle + 540}deg) scale(1.1)`, backgroundColor: '#fff', offset: .34, easing: 'cubic-bezier(.48,0,.82,.28)' },
-      { transform: `rotate(${startAngle + 1440}deg) scale(1.18)`, backgroundColor: '#fff', offset: 1 }
-    ], { duration: 900, fill: 'forwards', easing: 'cubic-bezier(.5,0,.8,.35)' }));
+      { transform: 'rotate(' + startAngle + 'deg)', backgroundColor: sourceColor, offset: 0 },
+      { transform: 'rotate(' + spinMiddle + 'deg)', backgroundColor: '#fff', offset: 0.58, easing: 'cubic-bezier(.48,0,.82,.28)' },
+      { transform: 'rotate(' + finalRotation + 'deg)', backgroundColor: '#fff', offset: 1 }
+    ], { duration: 860, fill: 'forwards', easing: 'cubic-bezier(.5,0,.8,.35)' }));
 
-    await Promise.allSettled([spin.finished]);
+    await spin.finished.catch(() => {});
     if (closing) return;
 
-    const jTarget = wordJ.getBoundingClientRect();
-    const jTargetX = jTarget.left + jTarget.width / 2;
-    const jTargetY = jTarget.top + jTarget.height / 2;
-    const jScale = Math.min(jTarget.width, jTarget.height) / (sourceSize * .86);
+    const jTarget = targetGeometry(wordJ.getBoundingClientRect(), sourceSize);
+    const oTarget = targetGeometry(wordO.getBoundingClientRect(), ringSize);
+    const sTarget = targetGeometry(wordS.getBoundingClientRect(), sSize);
     const jStartLeft = centerX - sourceSize / 2;
     const jStartTop = centerY - sourceSize / 2;
-    const jTargetLeft = jTargetX - sourceSize / 2;
-    const jTargetTop = jTargetY - sourceSize / 2;
-
-    const flight = track(j.animate([
-      { left: `${jStartLeft}px`, top: `${jStartTop}px`, transform: `rotate(${startAngle + 1440}deg) scale(1.18)`, opacity: 1, offset: 0 },
-      { left: `${jTargetLeft + 30}px`, top: `${jTargetTop - 22}px`, transform: `rotate(${startAngle + 1740}deg) scale(${jScale * 1.16})`, opacity: 1, offset: .76, easing: 'cubic-bezier(.12,.92,.2,1)' },
-      { left: `${jTargetLeft}px`, top: `${jTargetTop}px`, transform: `rotate(${startAngle + 1800}deg) scale(${jScale})`, opacity: 0, offset: 1 }
-    ], { duration: 720, fill: 'forwards', easing: 'cubic-bezier(.16,.88,.2,1)' }));
-
-    await wait(180);
-    if (closing) return;
-
-    const oTarget = wordO.getBoundingClientRect();
-    const sTarget = wordS.getBoundingClientRect();
-    const oTargetX = oTarget.left + oTarget.width / 2;
-    const oTargetY = oTarget.top + oTarget.height / 2;
-    const sTargetX = sTarget.left + sTarget.width / 2;
-    const sTargetY = sTarget.top + sTarget.height / 2;
     const oStartLeft = centerX - ringSize / 2;
     const oStartTop = centerY - ringSize / 2;
     const sStartLeft = centerX - sSize / 2;
     const sStartTop = centerY - sSize / 2;
-    const oTargetLeft = oTargetX - ringSize / 2;
-    const oTargetTop = oTargetY - ringSize / 2;
-    const sTargetLeft = sTargetX - sSize / 2;
-    const sTargetTop = sTargetY - sSize / 2;
-    const oScale = oTarget.height / (ringSize * .95);
-    const sScale = sTarget.height / (sSize * .95);
 
-    const glyphFlightFrames = (startLeft, startTop, targetLeft, targetTop, targetScale) => {
-      const mix = (start, target, progress) => start + (target - start) * progress;
-      return [
-        { left: `${startLeft}px`, top: `${startTop}px`, transform: 'scale(1)', opacity: 1, backgroundColor: sourceColor, offset: 0 },
-        {
-          left: `${mix(startLeft, targetLeft, .56)}px`,
-          top: `${mix(startTop, targetTop, .56)}px`,
-          transform: `scale(${mix(1, targetScale, .56)})`,
-          opacity: 1,
-          backgroundColor: '#fff',
-          offset: .56
-        },
-        {
-          left: `${mix(startLeft, targetLeft, .92)}px`,
-          top: `${mix(startTop, targetTop, .92)}px`,
-          transform: `scale(${targetScale * 1.035})`,
-          opacity: .42,
-          backgroundColor: '#fff',
-          offset: .86
-        },
-        { left: `${targetLeft}px`, top: `${targetTop}px`, transform: `scale(${targetScale})`, opacity: 0, backgroundColor: '#fff', offset: 1 }
-      ];
-    };
+    const jFlight = track(j.animate([
+      { left: jStartLeft + 'px', top: jStartTop + 'px', transform: 'rotate(' + finalRotation + 'deg) scale(1)', backgroundColor: '#fff', opacity: 1, offset: 0 },
+      { left: mix(jStartLeft, jTarget.left, 0.78) + 'px', top: mix(jStartTop, jTarget.top, 0.78) + 'px', transform: 'rotate(' + finalRotation + 'deg) scale(' + mix(1, jTarget.scale, 0.78) + ')', backgroundColor: '#fff', opacity: 1, offset: 0.78 },
+      { left: jTarget.left + 'px', top: jTarget.top + 'px', transform: 'rotate(' + finalRotation + 'deg) scale(' + jTarget.scale + ')', backgroundColor: '#fff', opacity: 1, offset: 1 }
+    ], { duration: 900, fill: 'forwards', easing: 'cubic-bezier(.16,.88,.2,1)' }));
 
-    const flightOptions = { duration: 940, fill: 'forwards', easing: 'cubic-bezier(.2,.76,.2,1)' };
-    const oAnimation = track(o.animate(
-      glyphFlightFrames(oStartLeft, oStartTop, oTargetLeft, oTargetTop, oScale),
-      flightOptions
-    ));
-    const sAnimation = track(s.animate(
-      glyphFlightFrames(sStartLeft, sStartTop, sTargetLeft, sTargetTop, sScale),
-      flightOptions
-    ));
+    const glyphFrames = (startLeft, startTop, target) => [
+      { left: startLeft + 'px', top: startTop + 'px', transform: 'scale(1)', opacity: 1, backgroundColor: '#fff', offset: 0 },
+      { left: mix(startLeft, target.left, 0.54) + 'px', top: mix(startTop, target.top, 0.54) + 'px', transform: 'scale(' + mix(1, target.scale, 0.54) + ')', opacity: 1, backgroundColor: '#fff', offset: 0.54 },
+      { left: target.left + 'px', top: target.top + 'px', transform: 'scale(' + target.scale + ')', opacity: 1, backgroundColor: '#fff', offset: 1 }
+    ];
+    const glyphOptions = { duration: 980, fill: 'forwards', easing: 'cubic-bezier(.2,.76,.2,1)' };
+    const oAnimation = track(o.animate(glyphFrames(oStartLeft, oStartTop, oTarget), glyphOptions));
+    const sAnimation = track(s.animate(glyphFrames(sStartLeft, sStartTop, sTarget), glyphOptions));
 
-    await Promise.allSettled([flight.finished]);
+    await jFlight.finished.catch(() => {});
     if (closing) return;
 
-    j.remove();
+    // The travelling mask and its destination use the same vector asset and dimensions.
     wordJ.classList.add('is-visible');
-    wordO.classList.add('is-visible');
-    wordS.classList.add('is-visible');
+    j.remove();
+    world.classList.add('reveal-letters');
+    await nextFrame();
+    const letterAnimations = letters.map(letter => waitForCssAnimation(letter, 'letter-arrive'));
 
     await Promise.allSettled([
-      waitForCssAnimation(wordJ, 'wordmark-arrive'),
-      waitForCssAnimation(wordO, 'wordmark-arrive'),
-      waitForCssAnimation(wordS, 'wordmark-arrive'),
-      oAnimation.finished,
-      sAnimation.finished
+      oAnimation.finished.catch(() => {}),
+      sAnimation.finished.catch(() => {}),
+      ...letterAnimations
     ]);
     if (closing) return;
 
+    wordO.classList.add('is-visible');
+    wordS.classList.add('is-visible');
     o.remove();
     s.remove();
-    world.classList.add('reveal-letters');
-
-    await Promise.allSettled(letters.map(letter => waitForCssAnimation(letter, 'letter-arrive')));
-    if (closing) return;
-
     settleDialog();
     activeAnimations = [];
   }
