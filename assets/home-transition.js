@@ -165,90 +165,144 @@
       1 - (1 - t) ** 2 / (2 * tail * normalizer);
     return u + .35 * u * (1 - u);
   };
-  const animateMorph = (layer, glyph, from, to, duration) => {
-    let frame = 0;
-    let cancelled = false;
-    let resolvePromise;
-    const promise = new Promise(resolve => { resolvePromise = resolve; });
-    const started = performance.now();
-
-    const render = now => {
-      if (cancelled) return;
-      const linear = Math.min(1, (now - started) / duration);
-      const progress = morphProgress(Math.max(0, linear));
-      const current = {
-        left: mix(from.left, to.left, progress),
-        top: mix(from.top, to.top, progress),
-        width: mix(from.width, to.width, progress),
-        height: mix(from.height, to.height, progress)
-      };
-      layer.svg.style.left = `${current.left}px`;
-      layer.svg.style.top = `${current.top}px`;
-      layer.svg.style.width = `${current.width}px`;
-      layer.svg.style.height = `${current.height}px`;
-      const values = glyph.source.map((value, index) => mix(value, glyph.target[index], progress));
+  const clamp = value => Math.min(1, Math.max(0, value));
+  const smooth = t => t * t * (3 - 2 * t);
+  const interpolateRect = (from, to, t) => ({
+    left: mix(from.left, to.left, t), top: mix(from.top, to.top, t),
+    width: mix(from.width, to.width, t), height: mix(from.height, to.height, t)
+  });
+  const placeLayer = (layer, rect) => {
+    layer.svg.style.left = `${rect.left}px`;
+    layer.svg.style.top = `${rect.top}px`;
+    layer.svg.style.width = `${rect.width}px`;
+    layer.svg.style.height = `${rect.height}px`;
+  };
+  const animateMorph = (layer, glyph, from, to, progress) => {
+    placeLayer(layer, interpolateRect(from, to, progress));
+    const values = glyph.source.map((value, index) => mix(value, glyph.target[index], progress));
+    if (progress === 1) {
+      layer.path.setAttribute('d', pathFromNumbers(glyph.target, glyph.contours));
+    } else {
       layer.path.setAttribute('d', pathFromNumbers(values, glyph.contours));
-
-      if (linear < 1) {
-        frame = requestAnimationFrame(render);
-      } else {
-        layer.svg.style.left = `${to.left}px`;
-        layer.svg.style.top = `${to.top}px`;
-        layer.svg.style.width = `${to.width}px`;
-        layer.svg.style.height = `${to.height}px`;
-        layer.path.setAttribute('d', pathFromNumbers(glyph.target, glyph.contours));
-        resolvePromise();
-      }
+    }
+  };
+  // One cancelable animation clock, with no independent CSS waits.
+  const timeline = (duration, render) => {
+    let frame = 0, cancelled = false, finish;
+    const promise = new Promise(resolve => { finish = resolve; });
+    const started = performance.now();
+    const tick = now => {
+      if (cancelled) return;
+      const elapsed = Math.min(duration, Math.max(0, now - started));
+      render(elapsed);
+      if (elapsed < duration) frame = requestAnimationFrame(tick);
+      else finish();
     };
+    activeMorphs.push(() => {
+      cancelled = true;
+      cancelAnimationFrame(frame);
+      finish();
+    });
+    tick(started);
+    return promise;
+  };
 
-    frame = requestAnimationFrame(render);
+  // The first phase is one continuous launch, not a spin followed by a
+  // stationary pause and a separate flight. The intact central emblem
+  // travels as one unit, with a smaller rebound after its first landing.
+  const launchLogo = (j, o, s, origin, startAngle) => {
+    const J = wordmarkData.glyphs.J;
+    const jTarget = rectOf(wordJ);
+    const oTarget = rectOf(wordO);
+    const jFrom = centeredMaskRect(origin.jSize, origin.x, origin.y);
+    const ringSize = oTarget.height / wordmarkData.glyphs.O.sourceBox.height;
+    const ringX = oTarget.left + ringSize * (.5 - wordmarkData.glyphs.O.sourceBox.x);
+    const ringY = oTarget.top + oTarget.height / 2;
+    const jLand = 1000, launch = 380, ringLaunch = 550, contact = 1050, ringLand = 1200;
+    const finalRotation = Math.ceil((startAngle + 920) / 360) * 360;
+    const hopHeight = Math.min(125, Math.max(54, origin.y * .25));
+    let jLanded = false;
+    const ringRects = (x, y, size, squash = 0) => {
+      const make = nominal => rectAt(x - nominal * (1 + squash) / 2,
+        y - nominal * (1 - squash) / 2, nominal * (1 + squash), nominal * (1 - squash));
+      return [make(size), make(size * .8215)];
+    };
+    const landed = ringRects(ringX, ringY, ringSize);
     return {
-      promise,
-      cancel: () => {
-        if (cancelled) return;
-        cancelled = true;
-        cancelAnimationFrame(frame);
-        resolvePromise();
-      }
+      landed,
+      promise: timeline(ringLand, elapsed => {
+        if (!jLanded) {
+          const t = clamp((elapsed - launch) / (jLand - launch));
+          // Quick release, with an upward arc and a short landing brake.
+          const travel = morphProgress(t);
+          const shape = morphProgress(clamp((t - .18) / .82));
+          const r = interpolateRect(jFrom, jTarget, travel);
+          r.top -= Math.sin(Math.PI * t) * Math.min(135, origin.y * .22);
+          animateMorph(j, J, r, r, shape);
+          // Accelerate in place, then carry the spin into the flight.
+          // The derivative on both sides of launch is the same.
+          const spinTime = launch / jLand;
+          const u = clamp(elapsed / launch);
+          const v = clamp((elapsed - launch) / (jLand - launch));
+          const turn = elapsed < launch ? spinTime * u * u :
+            spinTime + (1 - spinTime) * (2 * v - v * v);
+          j.svg.style.transform = `rotate(${mix(startAngle, finalRotation, turn)}deg)`;
+          if (elapsed >= jLand) {
+            wordJ.classList.add('is-visible');
+            j.svg.remove();
+            jLanded = true;
+          }
+        }
+        const first = clamp((elapsed - ringLaunch) / (contact - ringLaunch));
+        const second = clamp((elapsed - contact) / (ringLand - contact));
+        const travel = elapsed < contact ? .88 * first : .88 + .12 * smooth(second);
+        const arc = elapsed < contact ? 4 * first * (1 - first) * hopHeight
+          : 4 * second * (1 - second) * hopHeight * .26;
+        const size = mix(origin.oSize, ringSize, smooth(travel));
+        const squash = elapsed < contact ? .065 * Math.pow(first, 12)
+          : .065 * (1 - second) ** 5;
+        const rects = ringRects(mix(origin.x, ringX, travel),
+          mix(origin.y, ringY, travel) - arc, size, squash);
+        placeLayer(o, rects[0]);
+        placeLayer(s, rects[1]);
+      })
     };
   };
-  // A single clock drives overlapping fades and the independent insertion
-  // advances. No dwell between the completed morph and the first fade.
-  const typeWordmark = () => {
-    const stagger = 60;
-    const fadeDuration = 300;
+  // As the intact emblem lands, the very first letter fade and the O/S
+  // separation start on the SAME clock. Hidden font targets move with
+  // the insertion advances, so the morph ends at exactly the moving
+  // positions rather than jumping to static glyphs.
+  const typeWordmark = (o, s, landed) => {
+    const stagger = 60, fadeDuration = 300, splitDuration = 320;
     const total = (letters.length - 1) * stagger + fadeDuration;
     const motions = letters.map(letter => letter.querySelector('.wordmark-letter-motion'));
     motions.forEach(motion => { motion.style.opacity = '0'; });
     letters.forEach(letter => letter.classList.add('is-visible'));
-    let frame;
-    let finish;
-    const promise = new Promise(resolve => { finish = resolve; });
-    const started = performance.now();
-    const clamp = value => Math.min(1, Math.max(0, value));
-    const render = now => {
-      const elapsed = Math.max(0, now - started);
+    let splitDone = false;
+    return timeline(total, elapsed => {
       let offset = offsets[0];
       for (let i = 0; i < motions.length; i += 1) {
         const age = elapsed - i * stagger;
-        // Make room for each glyph as its fade begins, well before it
-        // becomes opaque. All five opacity ramps can run simultaneously.
-        const advance = easeOut(clamp(age / stagger));
-        offset += (offsets[i + 1] - offsets[i]) * advance;
-        const fade = clamp(age / fadeDuration);
-        motions[i].style.opacity = String(fade);
+        offset += (offsets[i + 1] - offsets[i]) * easeOut(clamp(age / stagger));
+        motions[i].style.opacity = String(clamp(age / fadeDuration));
       }
       setOSOffset(offset);
-      if (elapsed < total) frame = requestAnimationFrame(render);
-      else {
+      if (!splitDone) {
+        const progress = morphProgress(clamp(elapsed / splitDuration));
+        animateMorph(o, wordmarkData.glyphs.O, landed[0], rectOf(wordO), progress);
+        animateMorph(s, wordmarkData.glyphs.S, landed[1], rectOf(wordS), progress);
+        if (elapsed >= splitDuration) {
+          wordO.classList.add('is-visible');
+          wordS.classList.add('is-visible');
+          ringStage.replaceChildren();
+          splitDone = true;
+        }
+      }
+      if (elapsed >= total) {
         setOSOffset(0);
         motions.forEach(motion => motion.style.removeProperty('opacity'));
-        finish();
       }
-    };
-    render(started);
-    activeMorphs.push(() => { cancelAnimationFrame(frame); finish(); });
-    return promise;
+    });
   };
   const revealAllLetters = () => {
     setOSOffset(0);
@@ -345,8 +399,6 @@
     const jMaskSize = rect.width * 0.92;
     const oMaskSize = dialCore.offsetWidth;
     const sMaskSize = oMaskSize * 0.8215;
-    const finalRotation = Math.ceil((startAngle + 1080) / 360) * 360;
-    const spinMiddle = startAngle + (finalRotation - startAngle) * 0.58;
 
     const j = makeMorphLayer(jStage, 'flight-j', centeredMaskRect(jMaskSize, centerX, centerY), wordmarkData.glyphs.J);
     const o = makeMorphLayer(ringStage, 'flight-o', centeredMaskRect(oMaskSize, centerX, centerY), wordmarkData.glyphs.O);
@@ -355,34 +407,11 @@
     world.dataset.state = 'assembling';
     runRipple(rippleEnd);
 
-    const spin = track(j.svg.animate([
-      { transform: `rotate(${startAngle}deg)`, offset: 0 },
-      { transform: `rotate(${spinMiddle}deg)`, offset: 0.58, easing: 'cubic-bezier(.48,0,.82,.28)' },
-      { transform: `rotate(${finalRotation}deg)`, offset: 1 }
-    ], { duration: 860, fill: 'forwards', easing: 'cubic-bezier(.5,0,.8,.35)' }));
-    await spin.finished.catch(() => {});
+    const flight = launchLogo(j, o, s, {x: centerX, y: centerY, jSize: jMaskSize, oSize: oMaskSize}, startAngle);
+    await flight.promise;
     if (!open || closing) return;
-    spin.cancel();
-    j.svg.style.transform = 'none';
-
-    const jTarget = rectOf(wordJ);
-    const oTarget = rectOf(wordO);
-    const sTarget = rectOf(wordS);
-    const jFlight = animateMorph(j, wordmarkData.glyphs.J, centeredMaskRect(jMaskSize, centerX, centerY), jTarget, 900);
-    const oFlight = animateMorph(o, wordmarkData.glyphs.O, centeredMaskRect(oMaskSize, centerX, centerY), oTarget, 900);
-    const sFlight = animateMorph(s, wordmarkData.glyphs.S, centeredMaskRect(sMaskSize, centerX, centerY), sTarget, 900);
-    activeMorphs.push(jFlight.cancel, oFlight.cancel, sFlight.cancel);
-    await Promise.all([jFlight.promise, oFlight.promise, sFlight.promise]);
-    if (!open || closing) return;
-
-    // All three morphs land before typing begins. Keep J fixed and
-    // translate O and S by the same amount, preserving their spacing.
-    wordJ.classList.add('is-visible');
-    wordO.classList.add('is-visible');
-    wordS.classList.add('is-visible');
-    clearStages();
     world.dataset.state = 'typing';
-    await typeWordmark();
+    await typeWordmark(o, s, flight.landed);
     if (!open || closing) return;
     settleDialog();
     activeAnimations = [];
