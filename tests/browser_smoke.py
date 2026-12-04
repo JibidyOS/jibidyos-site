@@ -1,0 +1,279 @@
+#!/usr/bin/env python3
+"""Headless Chromium acceptance test for the homepage logo morph and dial hitbox."""
+from __future__ import annotations
+import functools
+import json
+import os
+import shutil
+import signal
+import socket
+import subprocess
+import tempfile
+import threading
+import time
+import urllib.request
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+import websocket
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class QuietHandler(SimpleHTTPRequestHandler):
+    def log_message(self, *_args):
+        pass
+
+
+def free_port():
+    with socket.socket() as sock:
+        sock.bind(('127.0.0.1', 0))
+        return sock.getsockname()[1]
+
+
+def cdp_client(ws):
+    sequence = [0]
+
+    def command(method, params=None):
+        sequence[0] += 1
+        ident = sequence[0]
+        ws.send(json.dumps({'id': ident, 'method': method, 'params': params or {}}))
+        while True:
+            message = json.loads(ws.recv())
+            if message.get('id') == ident:
+                if 'error' in message:
+                    raise RuntimeError(f'{method}: {message["error"]}')
+                return message.get('result', {})
+
+    def evaluate(expression):
+        result = command('Runtime.evaluate', {
+            'expression': expression,
+            'returnByValue': True,
+            'awaitPromise': True,
+        })
+        if result.get('exceptionDetails'):
+            raise RuntimeError(result['exceptionDetails'])
+        return result.get('result', {}).get('value')
+
+    return command, evaluate
+
+
+def assert_same_rect(reference, actual, label):
+    if len(reference['rect']) != len(actual['rect']) or any(
+        abs(a - b) > 0.02 for a, b in zip(reference['rect'], actual['rect'])
+    ):
+        raise AssertionError(f'{label} changed the button hitbox: {reference} -> {actual}')
+    if reference['transform'] != actual['transform']:
+        raise AssertionError(f'{label} changed the button transform: {reference} -> {actual}')
+
+
+def main():
+    chrome = (os.environ.get('CHROME_BIN') or shutil.which('google-chrome') or
+              shutil.which('chromium') or shutil.which('chromium-browser'))
+    if not chrome:
+        raise RuntimeError('Install Chromium/Chrome or set CHROME_BIN to run this browser test')
+
+    server = ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(QuietHandler, directory=str(ROOT)))
+    server_thread = threading.Thread(target=server.serve_forever, daemon=True)
+    server_thread.start()
+    debug_port = free_port()
+    ws = None
+    chrome_process = None
+    geometry = {}
+    try:
+        with tempfile.TemporaryDirectory(prefix='jos-home-smoke-') as profile:
+            chrome_process = subprocess.Popen([
+                chrome, '--headless=new', '--no-sandbox', '--disable-gpu',
+                '--disable-dev-shm-usage', '--disable-background-networking',
+                f'--remote-debugging-port={debug_port}', '--remote-allow-origins=*',
+                f'--user-data-dir={profile}', '--window-size=1440,900',
+                f'http://127.0.0.1:{server.server_port}/',
+            ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+            target = None
+            for _ in range(60):
+                try:
+                    with urllib.request.urlopen(f'http://127.0.0.1:{debug_port}/json', timeout=1) as response:
+                        pages = json.load(response)
+                    target = next((page for page in pages if page.get('type') == 'page'), None)
+                    if target:
+                        break
+                except Exception:
+                    pass
+                time.sleep(0.2)
+            if not target:
+                raise RuntimeError('Chromium did not expose a DevTools page target')
+
+            ws = websocket.create_connection(target['webSocketDebuggerUrl'], timeout=10, origin='http://localhost')
+            command, evaluate = cdp_client(ws)
+            command('Page.enable')
+            command('Runtime.enable')
+            command('DOM.enable')
+            command('CSS.enable')
+            page_ready = False
+            for _ in range(60):
+                try:
+                    page_ready = bool(evaluate("document.readyState === 'complete' && !!document.getElementById('products-trigger') && !!window.JOS_WORDMARK_DATA"))
+                    if page_ready:
+                        break
+                except Exception:
+                    pass
+                time.sleep(0.1)
+            if not page_ready:
+                raise RuntimeError('Homepage did not finish loading its button and vector wordmark data')
+
+            root_node = command('DOM.getDocument')['root']['nodeId']
+            button_node = command('DOM.querySelector', {
+                'nodeId': root_node, 'selector': '#products-trigger'
+            })['nodeId']
+            geometry['base'] = evaluate("""(() => {
+              const b=document.getElementById('products-trigger'),r=b.getBoundingClientRect();
+              return {rect:[r.x,r.y,r.width,r.height],transform:getComputedStyle(b).transform};
+            })()""")
+
+            for state in (['hover'], ['active'], ['focus', 'focus-visible']):
+                command('CSS.forcePseudoState', {'nodeId': button_node, 'forcedPseudoClasses': state})
+                label = ','.join(state)
+                geometry[label] = evaluate("""(() => {
+                  const b=document.getElementById('products-trigger'),r=b.getBoundingClientRect();
+                  return {rect:[r.x,r.y,r.width,r.height],transform:getComputedStyle(b).transform};
+                })()""")
+                assert_same_rect(geometry['base'], geometry[label], label)
+            command('CSS.forcePseudoState', {'nodeId': button_node, 'forcedPseudoClasses': []})
+
+            x = geometry['base']['rect'][0] + geometry['base']['rect'][2] / 2
+            y = geometry['base']['rect'][1] + geometry['base']['rect'][3] / 2
+            command('Input.dispatchMouseEvent', {'type': 'mouseMoved', 'x': x, 'y': y})
+            geometry['pointer-hover'] = evaluate("""(() => {
+              const b=document.getElementById('products-trigger'),r=b.getBoundingClientRect();
+              return {rect:[r.x,r.y,r.width,r.height],transform:getComputedStyle(b).transform};
+            })()""")
+            assert_same_rect(geometry['base'], geometry['pointer-hover'], 'pointer hover')
+            command('Input.dispatchMouseEvent', {
+                'type': 'mousePressed', 'x': x, 'y': y, 'button': 'left', 'clickCount': 1
+            })
+            geometry['pointer-down'] = evaluate("""(() => {
+              const b=document.getElementById('products-trigger'),r=b.getBoundingClientRect();
+              return {rect:[r.x,r.y,r.width,r.height],transform:getComputedStyle(b).transform};
+            })()""")
+            assert_same_rect(geometry['base'], geometry['pointer-down'], 'pointer down')
+            command('Input.dispatchMouseEvent', {
+                'type': 'mouseReleased', 'x': x, 'y': y, 'button': 'left', 'clickCount': 1
+            })
+            geometry['pointer-release'] = evaluate("""(() => {
+              const b=document.getElementById('products-trigger'),r=b.getBoundingClientRect();
+              return {rect:[r.x,r.y,r.width,r.height],transform:getComputedStyle(b).transform};
+            })()""")
+            assert_same_rect(geometry['base'], geometry['pointer-release'], 'pointer release/click')
+
+            time.sleep(1.25)
+            mid = evaluate("""(() => {
+              const data=window.JOS_WORDMARK_DATA,fmt=n=>String(Number(n.toFixed(4)));
+              const format=(values,counts)=>{let k=0,parts=[];for(const count of counts){
+                parts.push('M'+fmt(values[k++])+' '+fmt(values[k++]));
+                for(let i=0;i<count;i++){parts.push('C'+values.slice(k,k+6).map(fmt).join(' '));k+=6;}
+                parts.push('Z');}return parts.join(' ');};
+              const path=document.querySelector('.flight-j path');
+              return {state:document.getElementById('products-world').dataset.state,
+                path:path?.getAttribute('d'),source:format(data.glyphs.J.source,data.glyphs.J.contours),
+                target:format(data.glyphs.J.target,data.glyphs.J.contours),
+                opacity:path?getComputedStyle(path).opacity:null};
+            })()""")
+            if not mid or not mid['path'] or mid['path'] in (mid['source'], mid['target']):
+                raise AssertionError('J path did not interpolate between its source logo and font glyph')
+            if mid['opacity'] != '1':
+                raise AssertionError(f'J morph was faded rather than geometrically interpolated: {mid["opacity"]}')
+
+            time.sleep(2.1)
+            final = evaluate("""(() => {
+              const data=window.JOS_WORDMARK_DATA,fmt=n=>String(Number(n.toFixed(4)));
+              const format=(values,counts)=>{let k=0,parts=[];for(const count of counts){
+                parts.push('M'+fmt(values[k++])+' '+fmt(values[k++]));
+                for(let i=0;i<count;i++){parts.push('C'+values.slice(k,k+6).map(fmt).join(' '));k+=6;}
+                parts.push('Z');}return parts.join(' ');};
+              const paths={J:document.querySelector('[data-wordmark-j] path'),
+                O:document.querySelector('[data-wordmark-o] path'),S:document.querySelector('[data-wordmark-s] path')};
+              const letterGroups=[...document.querySelectorAll('[data-letter-order]')];
+              return {state:document.getElementById('products-world').dataset.state,
+                contentOpacity:getComputedStyle(document.getElementById('world-content')).opacity,
+                visibleGlyphs:[...document.querySelectorAll('.wordmark-glyph')].filter(g=>getComputedStyle(g).opacity==='1').length,
+                letterMotion:letterGroups.map(g=>({opacity:getComputedStyle(g.querySelector('.wordmark-letter-motion')).opacity,
+                  width:g.querySelector('path').getBoundingClientRect().width,
+                  height:g.querySelector('path').getBoundingClientRect().height})),
+                flightLayers:document.querySelectorAll('.flight-layer').length,
+                targetPathsMatch:Object.fromEntries(Object.entries(paths).map(([key,path])=>
+                  [key,path?.getAttribute('d')===format(data.glyphs[key].target,data.glyphs[key].contours)]))};
+            })()""")
+            if final['state'] != 'open' or final['contentOpacity'] != '1':
+                raise AssertionError(f'Product world did not settle: {final}')
+            if final['visibleGlyphs'] != 8 or final['flightLayers'] != 0:
+                raise AssertionError(f'Wordmark assembly did not complete cleanly: {final}')
+            if not all(final['targetPathsMatch'].values()):
+                raise AssertionError(f'Final J/O/S paths differ from the exact target glyph geometry: {final}')
+            if any(item['opacity'] != '1' or item['width'] <= 0 or item['height'] <= 0 for item in final['letterMotion']):
+                raise AssertionError(f'Animated ibidy glyphs are missing or invisible: {final}')
+
+            evaluate("document.getElementById('products-close').click()")
+            time.sleep(0.85)
+            closed = evaluate("""(() => {
+              const b=document.getElementById('products-trigger'),r=b.getBoundingClientRect();
+              return {hidden:document.getElementById('products-world').hidden,
+                overflow:document.body.style.overflow,paddingRight:document.body.style.paddingRight,
+                rect:[r.x,r.y,r.width,r.height],transform:getComputedStyle(b).transform};
+            })()""")
+            if not closed['hidden'] or closed['overflow'] or closed['paddingRight']:
+                raise AssertionError(f'Closing did not restore the page scroll/layout styles: {closed}')
+            assert_same_rect(geometry['base'], closed, 'close/return focus')
+
+            command('Emulation.setDeviceMetricsOverride', {
+                'width': 390, 'height': 844, 'deviceScaleFactor': 1, 'mobile': True
+            })
+            time.sleep(0.2)
+            mobile_base = evaluate("""(() => {
+              const b=document.getElementById('products-trigger'),r=b.getBoundingClientRect();
+              return {rect:[r.x,r.y,r.width,r.height],transform:getComputedStyle(b).transform};
+            })()""")
+            mx = mobile_base['rect'][0] + mobile_base['rect'][2] / 2
+            my = mobile_base['rect'][1] + mobile_base['rect'][3] / 2
+            command('Input.dispatchMouseEvent', {'type': 'mouseMoved', 'x': mx, 'y': my})
+            command('Input.dispatchMouseEvent', {'type': 'mousePressed', 'x': mx, 'y': my, 'button': 'left', 'clickCount': 1})
+            mobile_down = evaluate("""(() => {const b=document.getElementById('products-trigger'),r=b.getBoundingClientRect();return {rect:[r.x,r.y,r.width,r.height],transform:getComputedStyle(b).transform}})()""")
+            assert_same_rect(mobile_base, mobile_down, 'mobile pointer down')
+            command('Input.dispatchMouseEvent', {'type': 'mouseReleased', 'x': mx, 'y': my, 'button': 'left', 'clickCount': 1})
+            mobile_release = evaluate("""(() => {const b=document.getElementById('products-trigger'),r=b.getBoundingClientRect();return {rect:[r.x,r.y,r.width,r.height],transform:getComputedStyle(b).transform}})()""")
+            assert_same_rect(mobile_base, mobile_release, 'mobile click/scroll lock')
+            time.sleep(3.2)
+            mobile_final = evaluate("""(() => {
+              const r=document.querySelector('.world-wordmark').getBoundingClientRect();
+              return {state:document.getElementById('products-world').dataset.state,
+                viewport:[innerWidth,innerHeight],wordmarkRect:[r.x,r.y,r.width,r.height],
+                visibleGlyphs:[...document.querySelectorAll('.wordmark-glyph')].filter(g=>getComputedStyle(g).opacity==='1').length,
+                flightLayers:document.querySelectorAll('.flight-layer').length};
+            })()""")
+            if mobile_final['state'] != 'open' or mobile_final['visibleGlyphs'] != 8 or mobile_final['flightLayers'] != 0:
+                raise AssertionError(f'Mobile wordmark assembly did not complete: {mobile_final}')
+            x0, y0, ww, hh = mobile_final['wordmarkRect']
+            vw, vh = mobile_final['viewport']
+            if x0 < 0 or y0 < 0 or x0 + ww > vw or y0 + hh > vh:
+                raise AssertionError(f'Mobile wordmark overflows the viewport: {mobile_final}')
+
+            print(json.dumps({'result': 'PASS', 'buttonGeometry': geometry,
+                              'midMorph': {'pathChanged': True, 'opacity': mid['opacity'], 'state': mid['state']},
+                              'final': final, 'closed': closed, 'mobile': mobile_final}, indent=2))
+    finally:
+        if ws:
+            try: ws.close()
+            except Exception: pass
+        if chrome_process:
+            try:
+                os.killpg(chrome_process.pid, signal.SIGTERM)
+                chrome_process.wait(timeout=5)
+            except Exception:
+                try: os.killpg(chrome_process.pid, signal.SIGKILL)
+                except Exception: pass
+        server.shutdown()
+        server.server_close()
+
+
+if __name__ == '__main__':
+    main()

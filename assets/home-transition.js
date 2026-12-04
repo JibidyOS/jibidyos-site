@@ -4,24 +4,89 @@
   const trigger = document.getElementById('products-trigger');
   const dial = document.getElementById('jos-dial');
   const dialJ = dial?.querySelector('.dial-j-mask');
+  const dialCore = document.getElementById('products-trigger');
   const world = document.getElementById('products-world');
   const closeButton = document.getElementById('products-close');
   const worldContent = document.getElementById('world-content');
-  const wordJ = world?.querySelector('[data-wordmark-j]');
-  const wordO = world?.querySelector('[data-wordmark-o]');
-  const wordS = world?.querySelector('[data-wordmark-s]');
-  const letters = [...(world?.querySelectorAll('.wordmark-ibidy span') ?? [])];
+  const wordmark = world?.querySelector('.world-wordmark');
+  const wordmarkSvg = world?.querySelector('.wordmark-svg');
   const ringStage = world?.querySelector('.flight-stage');
   const jStage = world?.querySelector('.flight-j-stage');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const wordmarkData = window.JOS_WORDMARK_DATA;
+  const SVG_NS = 'http://www.w3.org/2000/svg';
 
-  if (!trigger || !dial || !dialJ || !world || !closeButton || !worldContent || !ringStage || !jStage) return;
+  if (!trigger || !dial || !dialJ || !dialCore || !world || !closeButton ||
+      !worldContent || !wordmark || !wordmarkSvg || !ringStage || !jStage || !wordmarkData) return;
+
+  const formatNumber = value => String(Number(value.toFixed(4)));
+  const pathFromNumbers = (numbers, contourCounts) => {
+    let cursor = 0;
+    const parts = [];
+    for (const count of contourCounts) {
+      parts.push(`M${formatNumber(numbers[cursor++])} ${formatNumber(numbers[cursor++])}`);
+      for (let i = 0; i < count; i += 1) {
+        const values = numbers.slice(cursor, cursor + 6);
+        cursor += 6;
+        parts.push(`C${values.map(formatNumber).join(' ')}`);
+      }
+      parts.push('Z');
+    }
+    return parts.join(' ');
+  };
+
+  const buildWordmark = () => {
+    wordmarkSvg.setAttribute('viewBox', `0 0 ${wordmarkData.wordmark.width} ${wordmarkData.wordmark.height}`);
+    wordmarkSvg.setAttribute('preserveAspectRatio', 'xMinYMin meet');
+    wordmarkSvg.replaceChildren();
+
+    for (const item of wordmarkData.wordmark.glyphs) {
+      const glyphData = wordmarkData.glyphs[item.key];
+      const group = document.createElementNS(SVG_NS, 'g');
+      group.classList.add('wordmark-glyph');
+      group.setAttribute('transform',
+        `matrix(${item.width} 0 0 ${item.height} ${item.x} ${item.y})`);
+
+      if (item.role === 'j') group.dataset.wordmarkJ = '';
+      else if (item.role === 'o') group.dataset.wordmarkO = '';
+      else if (item.role === 's') group.dataset.wordmarkS = '';
+      else {
+        group.dataset.letterOrder = String(item.order);
+        group.style.setProperty('--letter-order', item.order);
+      }
+
+      const path = document.createElementNS(SVG_NS, 'path');
+      path.setAttribute('d', pathFromNumbers(glyphData.target, glyphData.contours));
+      path.setAttribute('fill', 'currentColor');
+      path.setAttribute('fill-rule', 'evenodd');
+      if (item.role === 'letter') {
+        const motion = document.createElementNS(SVG_NS, 'g');
+        motion.classList.add('wordmark-letter-motion');
+        motion.append(path);
+        group.append(motion);
+      } else {
+        group.append(path);
+      }
+      wordmarkSvg.append(group);
+    }
+    wordmark.classList.add('has-vector-wordmark');
+  };
+  buildWordmark();
+
+  const wordJ = world.querySelector('[data-wordmark-j]');
+  const wordO = world.querySelector('[data-wordmark-o]');
+  const wordS = world.querySelector('[data-wordmark-s]');
+  const letters = [...world.querySelectorAll('[data-letter-order]')];
+  const wordmarkGlyphs = [...world.querySelectorAll('.wordmark-glyph')];
+  if (!wordJ || !wordO || !wordS || letters.length !== 5) return;
 
   let open = false;
   let closing = false;
   let returnFocus = null;
   let previousOverflow = '';
+  let previousPaddingRight = '';
   let activeAnimations = [];
+  let activeMorphs = [];
 
   const wait = ms => new Promise(resolve => window.setTimeout(resolve, ms));
   const nextFrame = () => new Promise(resolve => requestAnimationFrame(resolve));
@@ -39,7 +104,9 @@
     activeAnimations.forEach(animation => {
       try { animation.cancel(); } catch (_) { /* already finished */ }
     });
+    activeMorphs.forEach(cancel => cancel());
     activeAnimations = [];
+    activeMorphs = [];
   };
   const rotationOf = transform => {
     const match = transform.match(/^matrix\(([^)]+)\)$/);
@@ -47,43 +114,87 @@
     const values = match[1].split(',').map(Number);
     return Math.atan2(values[1], values[0]) * 180 / Math.PI;
   };
-  const makeLayer = (stage, className, centerX, centerY, size, color) => {
-    const layer = document.createElement('span');
-    layer.className = 'flight-layer ' + className;
-    layer.style.left = (centerX - size / 2) + 'px';
-    layer.style.top = (centerY - size / 2) + 'px';
-    layer.style.width = size + 'px';
-    layer.style.height = size + 'px';
-    layer.style.backgroundColor = color;
-    stage.append(layer);
-    return layer;
+  const rectAt = (left, top, width, height) => ({ left, top, width, height });
+  const centeredMaskRect = (size, centerX, centerY) =>
+    rectAt(centerX - size / 2, centerY - size / 2, size, size);
+  const rectOf = element => {
+    const rect = element.querySelector('path').getBoundingClientRect();
+    return rectAt(rect.left, rect.top, rect.width, rect.height);
   };
-  const makeSparks = (x, y) => {
-    const field = document.createElement('div');
-    field.className = 'spark-field';
-    field.style.left = x + 'px';
-    field.style.top = y + 'px';
-    const specs = [
-      [-168, 30, 112, 0.00, false], [-143, 38, 146, 0.04, false], [-116, 24, 96, 0.09, true],
-      [-82, 32, 132, 0.02, false], [-48, 26, 108, 0.11, false], [-18, 40, 158, 0.06, true],
-      [16, 28, 116, 0.13, false], [47, 36, 144, 0.03, false], [78, 25, 98, 0.10, false],
-      [112, 34, 136, 0.07, true], [145, 28, 112, 0.15, false], [176, 38, 152, 0.05, false],
-      [211, 24, 92, 0.12, false], [244, 31, 128, 0.08, false]
-    ];
-    specs.forEach(([angle, length, distance, delay, warm]) => {
-      const spark = document.createElement('span');
-      spark.className = warm ? 'spark spark--warm' : 'spark';
-      spark.style.setProperty('--angle', angle + 'deg');
-      spark.style.setProperty('--length', length + 'px');
-      spark.style.setProperty('--distance', distance + 'px');
-      spark.style.setProperty('--delay', delay + 's');
-      field.append(spark);
-    });
-    jStage.append(field);
+  const makeMorphLayer = (stage, className, rect, fill, glyph) => {
+    if (glyph.source.length !== glyph.target.length) {
+      throw new Error(`Incompatible morph geometry for ${className}`);
+    }
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    svg.classList.add('flight-layer', className);
+    svg.setAttribute('viewBox', '0 0 1 1');
+    svg.setAttribute('preserveAspectRatio', 'none');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.style.left = `${rect.left}px`;
+    svg.style.top = `${rect.top}px`;
+    svg.style.width = `${rect.width}px`;
+    svg.style.height = `${rect.height}px`;
+
+    const path = document.createElementNS(SVG_NS, 'path');
+    path.setAttribute('d', pathFromNumbers(glyph.source, glyph.contours));
+    path.setAttribute('fill', fill);
+    path.setAttribute('fill-rule', 'evenodd');
+    svg.append(path);
+    stage.append(svg);
+    return { svg, path };
+  };
+  const mix = (start, end, progress) => start + (end - start) * progress;
+  const easeOut = progress => 1 - Math.pow(1 - progress, 3);
+  const animateMorph = (layer, glyph, from, to, duration) => {
+    let frame = 0;
+    let cancelled = false;
+    let resolvePromise;
+    const promise = new Promise(resolve => { resolvePromise = resolve; });
+    const started = performance.now();
+
+    const render = now => {
+      if (cancelled) return;
+      const linear = Math.min(1, (now - started) / duration);
+      const progress = easeOut(linear);
+      const current = {
+        left: mix(from.left, to.left, progress),
+        top: mix(from.top, to.top, progress),
+        width: mix(from.width, to.width, progress),
+        height: mix(from.height, to.height, progress)
+      };
+      layer.svg.style.left = `${current.left}px`;
+      layer.svg.style.top = `${current.top}px`;
+      layer.svg.style.width = `${current.width}px`;
+      layer.svg.style.height = `${current.height}px`;
+      const values = glyph.source.map((value, index) => mix(value, glyph.target[index], progress));
+      layer.path.setAttribute('d', pathFromNumbers(values, glyph.contours));
+
+      if (linear < 1) {
+        frame = requestAnimationFrame(render);
+      } else {
+        layer.svg.style.left = `${to.left}px`;
+        layer.svg.style.top = `${to.top}px`;
+        layer.svg.style.width = `${to.width}px`;
+        layer.svg.style.height = `${to.height}px`;
+        layer.path.setAttribute('d', pathFromNumbers(glyph.target, glyph.contours));
+        resolvePromise();
+      }
+    };
+
+    frame = requestAnimationFrame(render);
+    return {
+      promise,
+      cancel: () => {
+        if (cancelled) return;
+        cancelled = true;
+        cancelAnimationFrame(frame);
+        resolvePromise();
+      }
+    };
   };
   const revealAllLetters = () => {
     world.classList.add('reveal-letters');
-    [wordJ, wordO, wordS].forEach(letter => letter?.classList.add('is-visible'));
+    wordmarkGlyphs.forEach(glyph => glyph.classList.add('is-visible'));
   };
   const clearStages = () => {
     ringStage.replaceChildren();
@@ -93,21 +204,15 @@
     world.dataset.state = 'open';
     worldContent.inert = false;
   };
-  const mix = (start, end, progress) => start + (end - start) * progress;
-  const targetGeometry = (rect, sourceSize) => {
-    const scale = Math.min(rect.width, rect.height) / sourceSize;
-    return {
-      left: rect.left + rect.width / 2 - sourceSize / 2,
-      top: rect.top + rect.height / 2 - sourceSize / 2,
-      scale
-    };
-  };
 
   async function openProducts() {
     if (open || closing) return;
     open = true;
     returnFocus = document.activeElement;
     previousOverflow = document.body.style.overflow;
+    previousPaddingRight = document.body.style.paddingRight;
+    const scrollbarCompensation = window.innerWidth - document.documentElement.clientWidth;
+    const existingBodyPadding = parseFloat(getComputedStyle(document.body).paddingRight) || 0;
     world.hidden = false;
     world.inert = false;
     world.setAttribute('aria-hidden', 'false');
@@ -116,6 +221,9 @@
     world.classList.add('is-visible');
     document.body.classList.add('products-entering');
     document.body.style.overflow = 'hidden';
+    if (scrollbarCompensation > 0) {
+      document.body.style.paddingRight = `${existingBodyPadding + scrollbarCompensation}px`;
+    }
     closeButton.focus({ preventScroll: true });
     await nextFrame();
 
@@ -128,77 +236,75 @@
     const rect = dial.getBoundingClientRect();
     const centerX = rect.left + rect.width / 2;
     const centerY = rect.top + rect.height / 2;
-    const sourceSize = rect.width * 0.92;
-    const ringSize = sourceSize * (560 / 1254);
-    const sSize = sourceSize * (460 / 1254);
+    const jMaskSize = rect.width * 0.92;
+    const oMaskSize = dialCore.offsetWidth;
+    const sMaskSize = oMaskSize * 0.8215;
     const sourceColor = getComputedStyle(dialJ).backgroundColor || '#fff';
     const startAngle = rotationOf(getComputedStyle(dialJ).transform);
     const finalRotation = Math.ceil((startAngle + 1080) / 360) * 360;
     const spinMiddle = startAngle + (finalRotation - startAngle) * 0.58;
 
-    const j = makeLayer(jStage, 'flight-j', centerX, centerY, sourceSize, sourceColor);
-    const o = makeLayer(ringStage, 'flight-o', centerX, centerY, ringSize, '#fff');
-    const s = makeLayer(ringStage, 'flight-s', centerX, centerY, sSize, '#fff');
-    makeSparks(centerX, centerY);
+    const j = makeMorphLayer(jStage, 'flight-j', centeredMaskRect(jMaskSize, centerX, centerY), sourceColor, wordmarkData.glyphs.J);
+    const o = makeMorphLayer(ringStage, 'flight-o', centeredMaskRect(oMaskSize, centerX, centerY), sourceColor, wordmarkData.glyphs.O);
+    const s = makeMorphLayer(ringStage, 'flight-s', centeredMaskRect(sMaskSize, centerX, centerY), sourceColor, wordmarkData.glyphs.S);
     world.dataset.state = 'assembling';
 
-    const spin = track(j.animate([
-      { transform: 'rotate(' + startAngle + 'deg)', backgroundColor: sourceColor, offset: 0 },
-      { transform: 'rotate(' + spinMiddle + 'deg)', backgroundColor: '#fff', offset: 0.58, easing: 'cubic-bezier(.48,0,.82,.28)' },
-      { transform: 'rotate(' + finalRotation + 'deg)', backgroundColor: '#fff', offset: 1 }
+    const spin = track(j.svg.animate([
+      { transform: `rotate(${startAngle}deg)`, offset: 0 },
+      { transform: `rotate(${spinMiddle}deg)`, offset: 0.58, easing: 'cubic-bezier(.48,0,.82,.28)' },
+      { transform: `rotate(${finalRotation}deg)`, offset: 1 }
+    ], { duration: 860, fill: 'forwards', easing: 'cubic-bezier(.5,0,.8,.35)' }));
+    const jFill = track(j.path.animate([
+      { fill: sourceColor, offset: 0 },
+      { fill: '#fff', offset: 1 }
     ], { duration: 860, fill: 'forwards', easing: 'cubic-bezier(.5,0,.8,.35)' }));
 
-    await spin.finished.catch(() => {});
+    await Promise.all([spin.finished.catch(() => {}), jFill.finished.catch(() => {})]);
+    if (closing) return;
+    spin.cancel();
+    j.svg.style.transform = 'none';
+    jFill.cancel();
+    j.path.style.fill = '#fff';
+
+    const jTarget = rectOf(wordJ);
+    const oTarget = rectOf(wordO);
+    const sTarget = rectOf(wordS);
+    const jFlight = animateMorph(j, wordmarkData.glyphs.J, centeredMaskRect(jMaskSize, centerX, centerY), jTarget, 900);
+    const oFlight = animateMorph(o, wordmarkData.glyphs.O, centeredMaskRect(oMaskSize, centerX, centerY), oTarget, 980);
+    const sFlight = animateMorph(s, wordmarkData.glyphs.S, centeredMaskRect(sMaskSize, centerX, centerY), sTarget, 980);
+    activeMorphs.push(jFlight.cancel, oFlight.cancel, sFlight.cancel);
+    const oFill = track(o.path.animate([
+      { fill: sourceColor, offset: 0 }, { fill: '#fff', offset: 1 }
+    ], { duration: 980, fill: 'forwards', easing: 'cubic-bezier(.2,.76,.2,1)' }));
+    const sFill = track(s.path.animate([
+      { fill: sourceColor, offset: 0 }, { fill: '#fff', offset: 1 }
+    ], { duration: 980, fill: 'forwards', easing: 'cubic-bezier(.2,.76,.2,1)' }));
+
+    await jFlight.promise;
     if (closing) return;
 
-    const jTarget = targetGeometry(wordJ.getBoundingClientRect(), sourceSize);
-    const oTarget = targetGeometry(wordO.getBoundingClientRect(), ringSize);
-    const sTarget = targetGeometry(wordS.getBoundingClientRect(), sSize);
-    const jStartLeft = centerX - sourceSize / 2;
-    const jStartTop = centerY - sourceSize / 2;
-    const oStartLeft = centerX - ringSize / 2;
-    const oStartTop = centerY - ringSize / 2;
-    const sStartLeft = centerX - sSize / 2;
-    const sStartTop = centerY - sSize / 2;
-
-    const jFlight = track(j.animate([
-      { left: jStartLeft + 'px', top: jStartTop + 'px', transform: 'rotate(' + finalRotation + 'deg) scale(1)', backgroundColor: '#fff', opacity: 1, offset: 0 },
-      { left: mix(jStartLeft, jTarget.left, 0.78) + 'px', top: mix(jStartTop, jTarget.top, 0.78) + 'px', transform: 'rotate(' + finalRotation + 'deg) scale(' + mix(1, jTarget.scale, 0.78) + ')', backgroundColor: '#fff', opacity: 1, offset: 0.78 },
-      { left: jTarget.left + 'px', top: jTarget.top + 'px', transform: 'rotate(' + finalRotation + 'deg) scale(' + jTarget.scale + ')', backgroundColor: '#fff', opacity: 1, offset: 1 }
-    ], { duration: 900, fill: 'forwards', easing: 'cubic-bezier(.16,.88,.2,1)' }));
-
-    const glyphFrames = (startLeft, startTop, target) => [
-      { left: startLeft + 'px', top: startTop + 'px', transform: 'scale(1)', opacity: 1, backgroundColor: '#fff', offset: 0 },
-      { left: mix(startLeft, target.left, 0.54) + 'px', top: mix(startTop, target.top, 0.54) + 'px', transform: 'scale(' + mix(1, target.scale, 0.54) + ')', opacity: 1, backgroundColor: '#fff', offset: 0.54 },
-      { left: target.left + 'px', top: target.top + 'px', transform: 'scale(' + target.scale + ')', opacity: 1, backgroundColor: '#fff', offset: 1 }
-    ];
-    const glyphOptions = { duration: 980, fill: 'forwards', easing: 'cubic-bezier(.2,.76,.2,1)' };
-    const oAnimation = track(o.animate(glyphFrames(oStartLeft, oStartTop, oTarget), glyphOptions));
-    const sAnimation = track(s.animate(glyphFrames(sStartLeft, sStartTop, sTarget), glyphOptions));
-
-    await jFlight.finished.catch(() => {});
-    if (closing) return;
-
-    // The travelling mask and its destination use the same vector asset and dimensions.
     wordJ.classList.add('is-visible');
-    j.remove();
+    j.svg.remove();
     world.classList.add('reveal-letters');
     await nextFrame();
-    const letterAnimations = letters.map(letter => waitForCssAnimation(letter, 'letter-arrive'));
+    const letterAnimations = letters.map(letter => waitForCssAnimation(letter.querySelector('.wordmark-letter-motion'), 'letter-arrive'));
 
     await Promise.allSettled([
-      oAnimation.finished.catch(() => {}),
-      sAnimation.finished.catch(() => {}),
+      oFlight.promise,
+      sFlight.promise,
+      oFill.finished.catch(() => {}),
+      sFill.finished.catch(() => {}),
       ...letterAnimations
     ]);
     if (closing) return;
 
     wordO.classList.add('is-visible');
     wordS.classList.add('is-visible');
-    o.remove();
-    s.remove();
+    o.svg.remove();
+    s.svg.remove();
     settleDialog();
     activeAnimations = [];
+    activeMorphs = [];
   }
 
   async function closeProducts() {
@@ -215,9 +321,10 @@
     world.inert = true;
     world.setAttribute('aria-hidden', 'true');
     world.dataset.state = 'closed';
-    [wordJ, wordO, wordS].forEach(letter => letter?.classList.remove('is-visible'));
+    wordmarkGlyphs.forEach(glyph => glyph.classList.remove('is-visible'));
     document.body.classList.remove('products-entering');
     document.body.style.overflow = previousOverflow;
+    document.body.style.paddingRight = previousPaddingRight;
     closing = false;
     if (returnFocus && returnFocus.isConnected) returnFocus.focus({ preventScroll: true });
   }
