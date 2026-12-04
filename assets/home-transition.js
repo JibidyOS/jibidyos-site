@@ -263,6 +263,46 @@
     worldContent.inert = false;
   };
 
+  const clearRipple = () => {
+    world.classList.remove('is-rippling');
+    for (const name of ['x', 'y', 'radius', 'feather']) {
+      world.style.removeProperty(`--ripple-${name}`);
+    }
+  };
+  const prepareRipple = (x, y) => {
+    const width = document.documentElement.clientWidth;
+    const height = window.innerHeight;
+    const farthest = Math.hypot(Math.max(Math.abs(x), Math.abs(width - x)),
+      Math.max(Math.abs(y), Math.abs(height - y)));
+    const feather = Math.max(48, Math.min(120, farthest * .09));
+    world.style.setProperty('--ripple-x', `${x}px`);
+    world.style.setProperty('--ripple-y', `${y}px`);
+    world.style.setProperty('--ripple-radius', '0px');
+    world.style.setProperty('--ripple-feather', `${feather}px`);
+    world.classList.add('is-rippling');
+    return farthest + feather + 2;
+  };
+  const runRipple = endRadius => {
+    const duration = 720;
+    const start = performance.now();
+    let frame = 0;
+    let cancelled = false;
+    const render = now => {
+      if (cancelled) return;
+      const t = Math.min(1, Math.max(0, (now - start) / duration));
+      // Fast initial impulse with a gentle deceleration, without a hard edge.
+      const progress = 1 - (1 - t) ** 1.45;
+      world.style.setProperty('--ripple-radius', `${endRadius * progress}px`);
+      if (t < 1) frame = requestAnimationFrame(render);
+      else clearRipple();
+    };
+    render(start);
+    activeMorphs.push(() => {
+      cancelled = true;
+      cancelAnimationFrame(frame);
+    });
+  };
+
   async function openProducts() {
     if (open || closing) return;
     open = true;
@@ -271,6 +311,10 @@
     previousPaddingRight = document.body.style.paddingRight;
     const scrollbarCompensation = window.innerWidth - document.documentElement.clientWidth;
     const existingBodyPadding = parseFloat(getComputedStyle(document.body).paddingRight) || 0;
+    const animate = !reducedMotion.matches && typeof Element.prototype.animate === 'function';
+    const rippleOrigin = dialCore.getBoundingClientRect();
+    const rippleEnd = animate ? prepareRipple(rippleOrigin.left + rippleOrigin.width / 2,
+      rippleOrigin.top + rippleOrigin.height / 2) : 0;
     world.hidden = false;
     world.inert = false;
     world.setAttribute('aria-hidden', 'false');
@@ -287,7 +331,7 @@
     await nextFrame();
 
     if (!open || closing) return;
-    if (reducedMotion.matches || typeof Element.prototype.animate !== 'function') {
+    if (!animate) {
       revealAllLetters();
       settleDialog();
       return;
@@ -306,7 +350,9 @@
     const j = makeMorphLayer(jStage, 'flight-j', centeredMaskRect(jMaskSize, centerX, centerY), wordmarkData.glyphs.J);
     const o = makeMorphLayer(ringStage, 'flight-o', centeredMaskRect(oMaskSize, centerX, centerY), wordmarkData.glyphs.O);
     const s = makeMorphLayer(ringStage, 'flight-s', centeredMaskRect(sMaskSize, centerX, centerY), wordmarkData.glyphs.S);
+    document.body.classList.add('products-logo-in-flight');
     world.dataset.state = 'assembling';
+    runRipple(rippleEnd);
 
     const spin = track(j.svg.animate([
       { transform: `rotate(${startAngle}deg)`, offset: 0 },
@@ -314,7 +360,7 @@
       { transform: `rotate(${finalRotation}deg)`, offset: 1 }
     ], { duration: 860, fill: 'forwards', easing: 'cubic-bezier(.5,0,.8,.35)' }));
     await spin.finished.catch(() => {});
-    if (closing) return;
+    if (!open || closing) return;
     spin.cancel();
     j.svg.style.transform = 'none';
 
@@ -348,11 +394,15 @@
     open = false;
     cancelAnimations();
     clearStages();
+    // Retain a partial mask during the closing fade if Escape interrupted
+    // the wave; removing it immediately would flash the entire backdrop.
+    document.body.classList.remove('products-logo-in-flight');
     worldContent.inert = true;
     world.classList.remove('is-visible');
     world.dataset.state = 'closing';
     await wait(reducedMotion.matches ? 0 : 690);
     world.hidden = true;
+    clearRipple();
     world.inert = true;
     world.setAttribute('aria-hidden', 'true');
     world.dataset.state = 'closed';
