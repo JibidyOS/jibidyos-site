@@ -122,6 +122,36 @@ def main():
             if not page_ready:
                 raise RuntimeError('Homepage did not finish loading its button and vector wordmark data')
 
+            def palette():
+                return evaluate("""(() => {
+                  const w=document.getElementById('products-world');
+                  const css=(sel,prop)=>getComputedStyle(document.querySelector(sel))[prop];
+                  return {bg:getComputedStyle(w).backgroundColor,
+                    texture:getComputedStyle(w,'::before').backgroundColor,
+                    mark:css('.world-wordmark','color'),
+                    title:css('#products-title','color'),close:css('.world-close','color'),
+                    caption:css('.product-tile','color'),type:css('.product-type','color'),
+                    art:css('.product-art','backgroundColor'),
+                    gradient:css('.product-art','backgroundImage'),
+                    flight:[...w.querySelectorAll('.flight-layer path')].map(p=>getComputedStyle(p).fill),
+                    ink:css('.dial-j-mask','backgroundColor')};
+                })()""")
+
+            def assert_palette(dark):
+                p=palette()
+                bg='rgb(7, 20, 38)' if dark else 'rgb(248, 250, 255)'
+                ink='rgb(255, 255, 255)' if dark else 'rgb(1, 32, 102)'
+                text='rgb(245, 248, 255)' if dark else ink
+                assert p['bg']==p['texture']==bg, p
+                assert p['mark']==p['ink']==ink and all(f==ink for f in p['flight']), p
+                assert p['title']==p['close']==p['caption']==text, p
+                assert p['art']==('rgb(11, 27, 49)' if dark else 'rgb(237, 242, 250)'), p
+                assert p['gradient']!='none', p
+                return p
+
+            command('Emulation.setEmulatedMedia', {'features':[{'name':'prefers-color-scheme','value':'dark'}]})
+            evaluate("document.getElementById('light').click()")
+            light_before=assert_palette(False)
             root_node = command('DOM.getDocument')['root']['nodeId']
             button_node = command('DOM.querySelector', {
                 'nodeId': root_node, 'selector': '#products-trigger'
@@ -192,6 +222,8 @@ def main():
             assert_same_rect(geometry['base'], geometry['pointer-release'], 'pointer release/click')
 
             time.sleep(1.25)
+            light_flight=assert_palette(False)
+            assert len(light_flight['flight'])==3, light_flight
             mid = evaluate("""(() => {
               const data=window.JOS_WORDMARK_DATA,fmt=n=>String(Number(n.toFixed(4)));
               const format=(values,counts)=>{let k=0,parts=[];for(const count of counts){
@@ -229,6 +261,7 @@ def main():
                 targetPathsMatch:Object.fromEntries(Object.entries(paths).map(([key,path])=>
                   [key,path?.getAttribute('d')===format(data.glyphs[key].target,data.glyphs[key].contours)]))};
             })()""")
+            light_final=assert_palette(False)
             trace = evaluate("window.typingTrace")
             first, last = trace[0], trace[-1]
             typing_ms = last['time'] - first['time']
@@ -296,6 +329,9 @@ def main():
             })()""")
             mx = mobile_base['rect'][0] + mobile_base['rect'][2] / 2
             my = mobile_base['rect'][1] + mobile_base['rect'][3] / 2
+            command('Emulation.setEmulatedMedia', {'features':[{'name':'prefers-color-scheme','value':'light'}]})
+            evaluate("document.getElementById('dark').click()")
+            dark_before=assert_palette(True)
             command('Input.dispatchMouseEvent', {'type': 'mouseMoved', 'x': mx, 'y': my})
             command('Input.dispatchMouseEvent', {'type': 'mousePressed', 'x': mx, 'y': my, 'button': 'left', 'clickCount': 1})
             mobile_down = evaluate("""(() => {const b=document.getElementById('products-trigger'),r=b.getBoundingClientRect();return {rect:[r.x,r.y,r.width,r.height],transform:getComputedStyle(b).transform}})()""")
@@ -303,7 +339,10 @@ def main():
             command('Input.dispatchMouseEvent', {'type': 'mouseReleased', 'x': mx, 'y': my, 'button': 'left', 'clickCount': 1})
             mobile_release = evaluate("""(() => {const b=document.getElementById('products-trigger'),r=b.getBoundingClientRect();return {rect:[r.x,r.y,r.width,r.height],transform:getComputedStyle(b).transform}})()""")
             assert_same_rect(mobile_base, mobile_release, 'mobile click/scroll lock')
-            time.sleep(3.2)
+            time.sleep(.45)
+            dark_flight=assert_palette(True)
+            assert len(dark_flight['flight'])==3, dark_flight
+            time.sleep(2.85)
             mobile_final = evaluate("""(() => {
               const r=document.querySelector('.world-wordmark').getBoundingClientRect();
               return {state:document.getElementById('products-world').dataset.state,
@@ -318,6 +357,17 @@ def main():
             if x0 < 0 or y0 < 0 or x0 + ww > vw or y0 + hh > vh:
                 raise AssertionError(f'Mobile wordmark overflows the viewport: {mobile_final}')
 
+            dark_final=assert_palette(True)
+            command('Emulation.setEmulatedMedia', {'features':[{'name':'prefers-reduced-motion','value':'reduce'},{'name':'prefers-color-scheme','value':'dark'}]})
+            evaluate("document.getElementById('products-close').click()")
+            time.sleep(.08)
+            evaluate("document.getElementById('auto').click();document.getElementById('products-trigger').click()")
+            time.sleep(.1)
+            auto_dark=assert_palette(True)
+            command('Emulation.setEmulatedMedia', {'features':[{'name':'prefers-reduced-motion','value':'reduce'},{'name':'prefers-color-scheme','value':'light'}]})
+            time.sleep(.08)
+            auto_light=assert_palette(False)
+            print('THEME PASS: explicit light on dark OS; explicit dark on light OS; auto dark/light while open; all flight paths and final palette match')
             print(json.dumps({'result': 'PASS', 'buttonGeometry': geometry,
                               'midMorph': {'pathChanged': True, 'opacity': mid['opacity'], 'state': mid['state']},
                               'typing': {'typingMs': typing_ms, 'fadeStartsMs': [t-first['time'] for t in starts], 'fadeFinishesMs': [t-first['time'] for t in finishes], 'frames': len(trace), 'initial': first, 'final': last},

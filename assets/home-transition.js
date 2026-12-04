@@ -132,7 +132,7 @@
     const rect = element.querySelector('path').getBoundingClientRect();
     return rectAt(rect.left, rect.top, rect.width, rect.height);
   };
-  const makeMorphLayer = (stage, className, rect, fill, glyph) => {
+  const makeMorphLayer = (stage, className, rect, glyph) => {
     if (glyph.source.length !== glyph.target.length) {
       throw new Error(`Incompatible morph geometry for ${className}`);
     }
@@ -148,7 +148,7 @@
 
     const path = document.createElementNS(SVG_NS, 'path');
     path.setAttribute('d', pathFromNumbers(glyph.source, glyph.contours));
-    path.setAttribute('fill', fill);
+    path.setAttribute('fill', 'currentColor');
     path.setAttribute('fill-rule', 'evenodd');
     svg.append(path);
     stage.append(svg);
@@ -299,14 +299,13 @@
     const jMaskSize = rect.width * 0.92;
     const oMaskSize = dialCore.offsetWidth;
     const sMaskSize = oMaskSize * 0.8215;
-    const sourceColor = getComputedStyle(dialJ).backgroundColor || '#fff';
     const startAngle = rotationOf(getComputedStyle(dialJ).transform);
     const finalRotation = Math.ceil((startAngle + 1080) / 360) * 360;
     const spinMiddle = startAngle + (finalRotation - startAngle) * 0.58;
 
-    const j = makeMorphLayer(jStage, 'flight-j', centeredMaskRect(jMaskSize, centerX, centerY), sourceColor, wordmarkData.glyphs.J);
-    const o = makeMorphLayer(ringStage, 'flight-o', centeredMaskRect(oMaskSize, centerX, centerY), sourceColor, wordmarkData.glyphs.O);
-    const s = makeMorphLayer(ringStage, 'flight-s', centeredMaskRect(sMaskSize, centerX, centerY), sourceColor, wordmarkData.glyphs.S);
+    const j = makeMorphLayer(jStage, 'flight-j', centeredMaskRect(jMaskSize, centerX, centerY), wordmarkData.glyphs.J);
+    const o = makeMorphLayer(ringStage, 'flight-o', centeredMaskRect(oMaskSize, centerX, centerY), wordmarkData.glyphs.O);
+    const s = makeMorphLayer(ringStage, 'flight-s', centeredMaskRect(sMaskSize, centerX, centerY), wordmarkData.glyphs.S);
     world.dataset.state = 'assembling';
 
     const spin = track(j.svg.animate([
@@ -314,17 +313,10 @@
       { transform: `rotate(${spinMiddle}deg)`, offset: 0.58, easing: 'cubic-bezier(.48,0,.82,.28)' },
       { transform: `rotate(${finalRotation}deg)`, offset: 1 }
     ], { duration: 860, fill: 'forwards', easing: 'cubic-bezier(.5,0,.8,.35)' }));
-    const jFill = track(j.path.animate([
-      { fill: sourceColor, offset: 0 },
-      { fill: '#fff', offset: 1 }
-    ], { duration: 860, fill: 'forwards', easing: 'cubic-bezier(.5,0,.8,.35)' }));
-
-    await Promise.all([spin.finished.catch(() => {}), jFill.finished.catch(() => {})]);
+    await spin.finished.catch(() => {});
     if (closing) return;
     spin.cancel();
     j.svg.style.transform = 'none';
-    jFill.cancel();
-    j.path.style.fill = '#fff';
 
     const jTarget = rectOf(wordJ);
     const oTarget = rectOf(wordO);
@@ -333,15 +325,7 @@
     const oFlight = animateMorph(o, wordmarkData.glyphs.O, centeredMaskRect(oMaskSize, centerX, centerY), oTarget, 900);
     const sFlight = animateMorph(s, wordmarkData.glyphs.S, centeredMaskRect(sMaskSize, centerX, centerY), sTarget, 900);
     activeMorphs.push(jFlight.cancel, oFlight.cancel, sFlight.cancel);
-    const oFill = track(o.path.animate([
-      { fill: sourceColor, offset: 0 }, { fill: '#fff', offset: 1 }
-    ], { duration: 900, fill: 'forwards', easing: 'cubic-bezier(.2,.76,.2,1)' }));
-    const sFill = track(s.path.animate([
-      { fill: sourceColor, offset: 0 }, { fill: '#fff', offset: 1 }
-    ], { duration: 900, fill: 'forwards', easing: 'cubic-bezier(.2,.76,.2,1)' }));
-
-    await Promise.all([jFlight.promise, oFlight.promise, sFlight.promise,
-      oFill.finished.catch(() => {}), sFill.finished.catch(() => {})]);
+    await Promise.all([jFlight.promise, oFlight.promise, sFlight.promise]);
     if (!open || closing) return;
 
     // All three morphs land before typing begins. Keep J fixed and
