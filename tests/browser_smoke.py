@@ -164,7 +164,7 @@ def main():
                 const glyphs=['j','o','s'].map(k=>world.querySelector('[data-wordmark-'+k+']'));
                 const rects=glyphs.map(g=>g.querySelector('path').getBoundingClientRect());
                 if (['abbreviation','typing','open'].includes(world.dataset.state)) {
-                  window.typingTrace.push({state:world.dataset.state,
+                  window.typingTrace.push({time:performance.now(),state:world.dataset.state,
                     x:rects.map(r=>r.x),jRight:rects[0].right,
                     letters:world.querySelectorAll('[data-letter-order].is-visible').length,
                     visible:glyphs.every(g=>getComputedStyle(g).opacity==='1'),
@@ -226,6 +226,12 @@ def main():
                                        for frame in abbreviation):
                 raise AssertionError('JOS must land before any typed letter')
             first, last = abbreviation[0], trace[-1]
+            first_typing = next(frame for frame in trace if frame['state'] == 'typing')
+            hold_ms = first_typing['time'] - first['time']
+            typing_ms = last['time'] - first_typing['time']
+            if hold_ms > 100 or typing_ms > 500:
+                raise AssertionError(f'Wordmark reveal too slow: hold={hold_ms}, typing={typing_ms}')
+
             if not 0 < first['x'][1] - first['jRight'] < 20:
                 raise AssertionError(f'Initial JOS has an incorrect gap: {first}')
             if set(frame['letters'] for frame in trace) != set(range(6)):
@@ -292,7 +298,7 @@ def main():
 
             print(json.dumps({'result': 'PASS', 'buttonGeometry': geometry,
                               'midMorph': {'pathChanged': True, 'opacity': mid['opacity'], 'state': mid['state']},
-                              'typing': {'frames': len(trace), 'initial': first, 'final': last},
+                              'typing': {'holdMs': hold_ms, 'typingMs': typing_ms, 'frames': len(trace), 'initial': first, 'final': last},
                               'final': final, 'closed': closed, 'mobile': mobile_final}, indent=2))
     finally:
         if ws:
