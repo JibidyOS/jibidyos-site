@@ -227,11 +227,16 @@ def main():
                     homeOpacity:['header','main','footer'].map(sel=>getComputedStyle(document.querySelector('body>'+sel)).opacity),
                     worldOpacity:css.opacity});
                 }
-                if (world.dataset.state==='assembling') {
-                  const flights=['j','o','s'].map(k=>world.querySelector('.flight-'+k)?.getBoundingClientRect());
-                  if(flights.every(Boolean))window.morphTrace.push({time:performance.now(),
-                    rects:flights.map(r=>[r.x,r.y,r.width,r.height]),
-                    targets:rects.map(r=>[r.x,r.y,r.width,r.height])});
+                if (world.dataset.state==='assembling' || world.dataset.state==='typing') {
+                  const layers=['j','o','s'].map(k=>world.querySelector('.flight-'+k));
+                  const flights=layers.map(g=>g?.getBoundingClientRect());
+                  const pathData=layers.map(g=>g?.querySelector('path')?.getAttribute('d') || null);
+                  window.morphTrace.push({time:performance.now(),state:world.dataset.state,
+                    rects:flights.map(r=>r?[r.x,r.y,r.width,r.height]:null),
+                    paths:pathData, rotation:layers[0]?.style.transform || null,
+                    targets:rects.map(r=>[r.x,r.y,r.width,r.height]),
+                    visible:glyphs.map(g=>getComputedStyle(g).opacity==='1'),
+                    alphas:[...world.querySelectorAll('[data-letter-order] .wordmark-letter-motion')].map(g=>Number(getComputedStyle(g).opacity))});
                 }
                 if (['abbreviation','typing','open'].includes(world.dataset.state)) {
                   window.typingTrace.push({time:performance.now(),state:world.dataset.state,
@@ -255,7 +260,7 @@ def main():
             })()""")
             assert_same_rect(geometry['base'], geometry['pointer-release'], 'pointer release/click')
 
-            time.sleep(1.25)
+            time.sleep(.72)
             light_flight=assert_palette(False)
             assert len(light_flight['flight'])==3, light_flight
             mid = evaluate("""(() => {
@@ -275,7 +280,7 @@ def main():
             if mid['opacity'] != '1':
                 raise AssertionError(f'J morph was faded rather than geometrically interpolated: {mid["opacity"]}')
 
-            time.sleep(2.1)
+            time.sleep(2.65)
             final = evaluate("""(() => {
               const data=window.JOS_WORDMARK_DATA,fmt=n=>String(Number(n.toFixed(4)));
               const format=(values,counts)=>{let k=0,parts=[];for(const count of counts){
@@ -310,15 +315,48 @@ def main():
             first, last = trace[0], trace[-1]
             typing_ms = last['time'] - first['time']
             morph_trace = evaluate("window.morphTrace")
-            moving = [frame for frame in morph_trace if max(abs(x-y) for a,b in zip(frame['rects'],frame['targets']) for x,y in zip(a,b)) > 3]
-            visible_first = next(frame['time'] for frame in trace if frame['opacities'][0] >= .04)
-            visual_gap = visible_first - moving[-1]['time']
-            print(f'Perceptual proxy: last morph >3px to first 4% opacity = {visual_gap:.1f} ms')
+            assembly=[f for f in morph_trace if f['state']=='assembling']
+            landed=[f for f in assembly if f['visible'][0]]
+            assert landed, 'J never lands ahead of the intact central emblem'
+            j_landing=landed[0]['time']
+            split=[f for f in morph_trace if f['state']=='typing' and f['rects'][1] is not None]
+            assert split and 120 <= split[0]['time']-j_landing <= 280, (j_landing, split[0]['time'])
+            assert all(f['rects'][0] is None and f['visible']==[True,False,False] for f in landed), 'J must land before O/S'
+            initial=assembly[0]
+            assert all(f['paths'][1:]==initial['paths'][1:] for f in assembly), 'Central emblem changed shape before landing'
+            for f in assembly:
+                o,s=f['rects'][1:]
+                assert o and s, f
+                assert abs(o[0]+o[2]/2-s[0]-s[2]/2)<.1 and abs(o[1]+o[3]/2-s[1]-s[3]/2)<.1, f
+            spinning_travel=[f for f in assembly if f['rects'][0] and f['rotation'] and f['rotation'] != initial['rotation'] and abs(f['rects'][0][0]-initial['rects'][0][0])>30]
+            assert len(spinning_travel)>8, 'J did not spin during flight'
+            first_split=split[0]
+            assert first_split['paths'][1:]==initial['paths'][1:], 'Emblem did not arrive intact'
+            overlap=[f for f in split if f['alphas'][0]>0 and f['paths'][1:]!=initial['paths'][1:]]
+            assert overlap, 'First i must fade while O/S are morphing'
+            assert overlap[0]['time']-first_split['time']<65, 'Split and first letter must start together'
+            # Compare the vertical trajectory against a straight line between
+            # launch and landing: the two hops have distinct raised peaks.
+            def center(rect): return rect[0]+rect[2]/2, rect[1]+rect[3]/2
+            origin=center(initial['rects'][1])
+            target=center(first_split['rects'][1])
+            flight_start=next(f['time'] for f in assembly if abs(center(f['rects'][1])[0]-origin[0])>2)
+            def lift(f):
+                x,y=center(f['rects'][1])
+                fraction=(x-origin[0])/(target[0]-origin[0])
+                return origin[1]+(target[1]-origin[1])*fraction-y
+            hop=[lift(f) for f in assembly if flight_start+70 < f['time'] < j_landing-30]
+            rebound=[lift(f) for f in landed if f['time']-j_landing>45]
+            assert max(hop)>35 and max(rebound)>8, (hop,rebound)
+            assert abs(lift(first_split))<.1, first_split
+            # Hidden O/S endpoints are moving immediately and their morph
+            # remains coupled to the fade timeline.
+            assert overlap[0]['targets'][1][0] > first_split['targets'][1][0]
+            print(f'BOUNCE PASS: first hop {max(hop):.1f}px, rebound {max(rebound):.1f}px')
 
-            if visual_gap > 125:
-                raise AssertionError(f'Perceptual pause too long: {visual_gap:.1f} ms')
-            if first['state'] != 'typing' or any(first['opacities']) or not first['visible'] or first['flights']:
-                raise AssertionError(f'Compact JOS must start the typing timeline with no pause: {first}')
+            print(f'CHOREOGRAPHY PASS: J lands {first_split["time"]-j_landing:.1f}ms before split; first i overlaps O/S morph')
+            if first['state'] != 'typing' or any(first['opacities']) or first['visible'] or first['flights'] != 2:
+                raise AssertionError(f'Intact circle must start splitting as typing starts: {first}')
             if not 0 < first['x'][1] - first['jRight'] < 20:
                 raise AssertionError(f'Initial JOS has an incorrect gap: {first}')
             if not 500 <= typing_ms <= 650:
@@ -333,8 +371,8 @@ def main():
                 raise AssertionError(f'Incorrect fade duration: {starts}, {finishes}')
             if not any(all(0 < alpha < 1 for alpha in f['opacities']) for f in trace):
                 raise AssertionError('All five fades must overlap')
-            if any(not frame['visible'] or frame['flights'] for frame in trace):
-                raise AssertionError('Letter fading started before the morph finished')
+            if not any(frame['flights']==2 and frame['opacities'][0]>0 for frame in trace):
+                raise AssertionError('Letter fading did not overlap the O/S separation')
             for a, b in zip(trace, trace[1:]):
                 if abs(a['x'][0] - b['x'][0]) > .05 or b['x'][1] < a['x'][1] - .05:
                     raise AssertionError('J moved or O slid backwards')
