@@ -158,7 +158,7 @@ def main():
                   return {background:s.backgroundColor,image:s.backgroundImage,grid:!!d.querySelector('.dial-grid'),
                     orbit:!!d.querySelector('.dial-orbit'),nodes:d.querySelectorAll('.dial-node').length};
                 })()""")
-                assert panel=={'background':'rgba(0, 0, 0, 0)','image':'none','grid':False,'orbit':True,'nodes':4}, panel
+                assert panel=={'background':'rgba(0, 0, 0, 0)','image':'none','grid':False,'orbit':False,'nodes':0}, panel
             assert_clean_dial()
 
             # A focused dial may keep its accessible outline but must not
