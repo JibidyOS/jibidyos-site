@@ -160,18 +160,21 @@ def main():
             evaluate("""(() => {
               window.typingTrace = [];
               const world=document.getElementById('products-world');
-              const tick=()=> {
+              const sample=()=> {
                 const glyphs=['j','o','s'].map(k=>world.querySelector('[data-wordmark-'+k+']'));
                 const rects=glyphs.map(g=>g.querySelector('path').getBoundingClientRect());
                 if (['abbreviation','typing','open'].includes(world.dataset.state)) {
                   window.typingTrace.push({time:performance.now(),state:world.dataset.state,
                     x:rects.map(r=>r.x),jRight:rects[0].right,
-                    letters:world.querySelectorAll('[data-letter-order].is-visible').length,
+                    opacities:[...world.querySelectorAll('[data-letter-order] .wordmark-letter-motion')].map(g=>Number(getComputedStyle(g).opacity)),
                     visible:glyphs.every(g=>getComputedStyle(g).opacity==='1'),
                     flights:world.querySelectorAll('.flight-layer').length});
                 }
-                if(world.dataset.state!=='open')requestAnimationFrame(tick);
-              }; requestAnimationFrame(tick);
+              };
+              const observer = new MutationObserver(sample);
+              observer.observe(world,{attributes:true,attributeFilter:['data-state']});
+              const tick=()=>{sample();if(world.dataset.state!=='open')requestAnimationFrame(tick);else observer.disconnect();};
+              requestAnimationFrame(tick);
             })()""")
             command('Input.dispatchMouseEvent', {
                 'type': 'mouseReleased', 'x': x, 'y': y, 'button': 'left', 'clickCount': 1
@@ -221,21 +224,26 @@ def main():
                   [key,path?.getAttribute('d')===format(data.glyphs[key].target,data.glyphs[key].contours)]))};
             })()""")
             trace = evaluate("window.typingTrace")
-            abbreviation = [frame for frame in trace if frame['state'] == 'abbreviation']
-            if not abbreviation or any(frame['letters'] or not frame['visible'] or frame['flights']
-                                       for frame in abbreviation):
-                raise AssertionError('JOS must land before any typed letter')
-            first, last = abbreviation[0], trace[-1]
-            first_typing = next(frame for frame in trace if frame['state'] == 'typing')
-            hold_ms = first_typing['time'] - first['time']
-            typing_ms = last['time'] - first_typing['time']
-            if hold_ms > 100 or typing_ms > 500:
-                raise AssertionError(f'Wordmark reveal too slow: hold={hold_ms}, typing={typing_ms}')
-
+            first, last = trace[0], trace[-1]
+            typing_ms = last['time'] - first['time']
+            if first['state'] != 'typing' or any(first['opacities']) or not first['visible'] or first['flights']:
+                raise AssertionError(f'Compact JOS must start the typing timeline with no pause: {first}')
             if not 0 < first['x'][1] - first['jRight'] < 20:
                 raise AssertionError(f'Initial JOS has an incorrect gap: {first}')
-            if set(frame['letters'] for frame in trace) != set(range(6)):
-                raise AssertionError('Letters did not appear in five distinct steps')
+            if not 500 <= typing_ms <= 650:
+                raise AssertionError(f'Unexpected overlapping fade duration: {typing_ms}')
+            starts = [next(frame['time'] for frame in trace if frame['opacities'][i] > 0)
+                      for i in range(5)]
+            finishes = [next(frame['time'] for frame in trace if frame['opacities'][i] >= 0.999)
+                        for i in range(5)]
+            if any(not 35 <= b-a <= 85 for a,b in zip(starts,starts[1:])):
+                raise AssertionError(f'Incorrect letter stagger: {starts}')
+            if any(not 250 <= b-a <= 320 for a,b in zip(starts,finishes)):
+                raise AssertionError(f'Incorrect fade duration: {starts}, {finishes}')
+            if not any(all(0 < alpha < 1 for alpha in f['opacities']) for f in trace):
+                raise AssertionError('All five fades must overlap')
+            if any(not frame['visible'] or frame['flights'] for frame in trace):
+                raise AssertionError('Letter fading started before the morph finished')
             for a, b in zip(trace, trace[1:]):
                 if abs(a['x'][0] - b['x'][0]) > .05 or b['x'][1] < a['x'][1] - .05:
                     raise AssertionError('J moved or O slid backwards')
@@ -298,7 +306,7 @@ def main():
 
             print(json.dumps({'result': 'PASS', 'buttonGeometry': geometry,
                               'midMorph': {'pathChanged': True, 'opacity': mid['opacity'], 'state': mid['state']},
-                              'typing': {'holdMs': hold_ms, 'typingMs': typing_ms, 'frames': len(trace), 'initial': first, 'final': last},
+                              'typing': {'typingMs': typing_ms, 'fadeStartsMs': [t-first['time'] for t in starts], 'fadeFinishesMs': [t-first['time'] for t in finishes], 'frames': len(trace), 'initial': first, 'final': last},
                               'final': final, 'closed': closed, 'mobile': mobile_final}, indent=2))
     finally:
         if ws:
