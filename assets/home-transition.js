@@ -156,6 +156,15 @@
   };
   const mix = (start, end, progress) => start + (end - start) * progress;
   const easeOut = progress => 1 - Math.pow(1 - progress, 3);
+  // Keep motion perceptible until shortly before landing; a cubic ease-out
+  // used to spend the final hundreds of milliseconds almost stationary.
+  const morphProgress = t => {
+    const tail = .12;
+    const normalizer = 1 - tail / 2;
+    const u = t < 1 - tail ? t / normalizer :
+      1 - (1 - t) ** 2 / (2 * tail * normalizer);
+    return u + .35 * u * (1 - u);
+  };
   const animateMorph = (layer, glyph, from, to, duration) => {
     let frame = 0;
     let cancelled = false;
@@ -166,7 +175,7 @@
     const render = now => {
       if (cancelled) return;
       const linear = Math.min(1, (now - started) / duration);
-      const progress = easeOut(linear);
+      const progress = morphProgress(Math.max(0, linear));
       const current = {
         left: mix(from.left, to.left, progress),
         top: mix(from.top, to.top, progress),
@@ -227,7 +236,7 @@
         const advance = easeOut(clamp(age / stagger));
         offset += (offsets[i + 1] - offsets[i]) * advance;
         const fade = clamp(age / fadeDuration);
-        motions[i].style.opacity = String(fade * fade * (3 - 2 * fade));
+        motions[i].style.opacity = String(fade);
       }
       setOSOffset(offset);
       if (elapsed < total) frame = requestAnimationFrame(render);
@@ -321,15 +330,15 @@
     const oTarget = rectOf(wordO);
     const sTarget = rectOf(wordS);
     const jFlight = animateMorph(j, wordmarkData.glyphs.J, centeredMaskRect(jMaskSize, centerX, centerY), jTarget, 900);
-    const oFlight = animateMorph(o, wordmarkData.glyphs.O, centeredMaskRect(oMaskSize, centerX, centerY), oTarget, 980);
-    const sFlight = animateMorph(s, wordmarkData.glyphs.S, centeredMaskRect(sMaskSize, centerX, centerY), sTarget, 980);
+    const oFlight = animateMorph(o, wordmarkData.glyphs.O, centeredMaskRect(oMaskSize, centerX, centerY), oTarget, 900);
+    const sFlight = animateMorph(s, wordmarkData.glyphs.S, centeredMaskRect(sMaskSize, centerX, centerY), sTarget, 900);
     activeMorphs.push(jFlight.cancel, oFlight.cancel, sFlight.cancel);
     const oFill = track(o.path.animate([
       { fill: sourceColor, offset: 0 }, { fill: '#fff', offset: 1 }
-    ], { duration: 980, fill: 'forwards', easing: 'cubic-bezier(.2,.76,.2,1)' }));
+    ], { duration: 900, fill: 'forwards', easing: 'cubic-bezier(.2,.76,.2,1)' }));
     const sFill = track(s.path.animate([
       { fill: sourceColor, offset: 0 }, { fill: '#fff', offset: 1 }
-    ], { duration: 980, fill: 'forwards', easing: 'cubic-bezier(.2,.76,.2,1)' }));
+    ], { duration: 900, fill: 'forwards', easing: 'cubic-bezier(.2,.76,.2,1)' }));
 
     await Promise.all([jFlight.promise, oFlight.promise, sFlight.promise,
       oFill.finished.catch(() => {}), sFill.finished.catch(() => {})]);

@@ -158,11 +158,17 @@ def main():
             })()""")
             assert_same_rect(geometry['base'], geometry['pointer-down'], 'pointer down')
             evaluate("""(() => {
-              window.typingTrace = [];
+              window.typingTrace = []; window.morphTrace = [];
               const world=document.getElementById('products-world');
               const sample=()=> {
                 const glyphs=['j','o','s'].map(k=>world.querySelector('[data-wordmark-'+k+']'));
                 const rects=glyphs.map(g=>g.querySelector('path').getBoundingClientRect());
+                if (world.dataset.state==='assembling') {
+                  const flights=['j','o','s'].map(k=>world.querySelector('.flight-'+k)?.getBoundingClientRect());
+                  if(flights.every(Boolean))window.morphTrace.push({time:performance.now(),
+                    rects:flights.map(r=>[r.x,r.y,r.width,r.height]),
+                    targets:rects.map(r=>[r.x,r.y,r.width,r.height])});
+                }
                 if (['abbreviation','typing','open'].includes(world.dataset.state)) {
                   window.typingTrace.push({time:performance.now(),state:world.dataset.state,
                     x:rects.map(r=>r.x),jRight:rects[0].right,
@@ -226,6 +232,14 @@ def main():
             trace = evaluate("window.typingTrace")
             first, last = trace[0], trace[-1]
             typing_ms = last['time'] - first['time']
+            morph_trace = evaluate("window.morphTrace")
+            moving = [frame for frame in morph_trace if max(abs(x-y) for a,b in zip(frame['rects'],frame['targets']) for x,y in zip(a,b)) > 3]
+            visible_first = next(frame['time'] for frame in trace if frame['opacities'][0] >= .04)
+            visual_gap = visible_first - moving[-1]['time']
+            print(f'Perceptual proxy: last morph >3px to first 4% opacity = {visual_gap:.1f} ms')
+
+            if visual_gap > 125:
+                raise AssertionError(f'Perceptual pause too long: {visual_gap:.1f} ms')
             if first['state'] != 'typing' or any(first['opacities']) or not first['visible'] or first['flights']:
                 raise AssertionError(f'Compact JOS must start the typing timeline with no pause: {first}')
             if not 0 < first['x'][1] - first['jRight'] < 20:
