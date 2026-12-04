@@ -234,6 +234,8 @@ def main():
                   window.morphTrace.push({time:performance.now(),state:world.dataset.state,
                     rects:flights.map(r=>r?[r.x,r.y,r.width,r.height]:null),
                     paths:pathData, rotation:layers[0]?.style.transform || null,
+                    sRotation:layers[2]?.querySelector('path')?.getAttribute('transform') || null,
+                    ringRotation:layers[1]?.querySelector('path')?.getAttribute('transform') || null,
                     targets:rects.map(r=>[r.x,r.y,r.width,r.height]),
                     visible:glyphs.map(g=>getComputedStyle(g).opacity==='1'),
                     alphas:[...world.querySelectorAll('[data-letter-order] .wordmark-letter-motion')].map(g=>Number(getComputedStyle(g).opacity))});
@@ -324,6 +326,12 @@ def main():
             assert all(f['rects'][0] is None and f['visible']==[True,False,False] for f in landed), 'J must land before O/S'
             initial=assembly[0]
             assert all(f['paths'][1:]==initial['paths'][1:] for f in assembly), 'Central emblem changed shape before landing'
+            angles=[float(f['sRotation'].split('(')[1].split()[0]) for f in assembly if f['sRotation']]
+            assert angles and abs(angles[0])<.01 and min(angles)<-355, angles
+            assert all(b<=a+.001 for a,b in zip(angles,angles[1:])), angles
+            assert all(f['ringRotation'] is None for f in assembly), 'O-ring rotated instead of S'
+            assert any(-190<a<-170 for a in angles), angles
+
             for f in assembly:
                 o,s=f['rects'][1:]
                 assert o and s, f
@@ -331,6 +339,7 @@ def main():
             spinning_travel=[f for f in assembly if f['rects'][0] and f['rotation'] and f['rotation'] != initial['rotation'] and abs(f['rects'][0][0]-initial['rects'][0][0])>30]
             assert len(spinning_travel)>8, 'J did not spin during flight'
             first_split=split[0]
+            assert first_split['sRotation'] is None, 'S rotation not reset before split'
             assert first_split['paths'][1:]==initial['paths'][1:], 'Emblem did not arrive intact'
             overlap=[f for f in split if f['alphas'][0]>0 and f['paths'][1:]!=initial['paths'][1:]]
             assert overlap, 'First i must fade while O/S are morphing'

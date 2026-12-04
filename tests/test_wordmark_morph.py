@@ -54,6 +54,35 @@ class WordmarkMorphDataTests(unittest.TestCase):
         self.assertAlmostEqual(top[0]+bottom[0], 460, places=3)
         self.assertAlmostEqual(top[1]+bottom[1], 460, places=3)
 
+    def test_s_tips_touch_ring_at_rest(self):
+        ring = (ROOT / 'assets/jos-o-ring-mask.svg').read_text()
+        outline = (ROOT / 'assets/jos-s-glyph-mask.svg').read_text()
+        css = (ROOT / 'assets/home-transition.css').read_text()
+        script = (ROOT / 'assets/home-transition.js').read_text()
+        scale=float(re.search(r'\.dial-s-mask\{width:([\d.]+)%',css).group(1))/100
+        self.assertAlmostEqual(scale,float(re.search(r'const sScale = ([\d.]+)',script).group(1)))
+        d=re.search(r'd="([^"]+)"',ring).group(1).split('M')
+        polys=[[(float(x),float(y)) for x,y in re.findall(r'([\d.]+),([\d.]+)',c)] for c in d[1:]]
+        pts=[(float(x),float(y)) for x,y in re.findall(r'([-0-9.]+) ([-0-9.]+)',re.search(r'd="([^"]+)"',outline).group(1))]
+        for x,y in (pts[0],pts[12]):
+            dx,dy=x-230,y-230
+            length=math.hypot(dx,dy)
+            ux,uy=dx/length,dy/length
+            def radius(poly):
+                hits=[]
+                for a,b in zip(poly,poly[1:]+poly[:1]):
+                    ax,ay=a[0]-280,a[1]-280
+                    bx,by=b[0]-a[0],b[1]-a[1]
+                    det=ux*by-uy*bx
+                    if abs(det)<1e-9: continue
+                    t=(ax*by-ay*bx)/det
+                    v=(ax*uy-ay*ux)/det
+                    if t>0 and 0<=v<=1: hits.append(t)
+                return min(hits)
+            tip=length*560/460*scale
+            self.assertGreater(tip,radius(polys[1]))
+            self.assertLess(tip,radius(polys[0]))
+
     def test_outer_j_has_smooth_curves_and_straight_caps(self):
         svg = (ROOT / 'assets/jos-outer-j-mask.svg').read_text()
         d = re.search(r'd="([^"]+)"', svg).group(1)
