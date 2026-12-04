@@ -212,7 +212,7 @@
     const promise = new Promise(resolve => { finish = resolve; });
     const started = performance.now();
     const render = now => {
-      const linear = Math.min(1, Math.max(0, (now - started) / 140));
+      const linear = Math.min(1, Math.max(0, (now - started) / 65));
       const progress = linear * linear * (3 - 2 * linear);
       setOSOffset(mix(from, to, progress));
       motion.style.clipPath = `inset(-1% ${100 * (1 - progress)}% -1% -1%)`;
@@ -327,7 +327,7 @@
     wordS.classList.add('is-visible');
     clearStages();
     world.dataset.state = 'abbreviation';
-    await wait(150);
+    await wait(35);
     if (!open || closing) return;
     world.dataset.state = 'typing';
     for (let i = 0; i < letters.length; i += 1) {
