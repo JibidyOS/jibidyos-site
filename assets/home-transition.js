@@ -47,13 +47,13 @@
     const values = match[1].split(',').map(Number);
     return Math.atan2(values[1], values[0]) * 180 / Math.PI;
   };
-  const makeLayer = (stage, className, centerX, centerY, width, height, color) => {
+  const makeLayer = (stage, className, centerX, centerY, size, color) => {
     const layer = document.createElement('span');
     layer.className = 'flight-layer ' + className;
-    layer.style.left = (centerX - width / 2) + 'px';
-    layer.style.top = (centerY - height / 2) + 'px';
-    layer.style.width = width + 'px';
-    layer.style.height = height + 'px';
+    layer.style.left = (centerX - size / 2) + 'px';
+    layer.style.top = (centerY - size / 2) + 'px';
+    layer.style.width = size + 'px';
+    layer.style.height = size + 'px';
     layer.style.backgroundColor = color;
     stage.append(layer);
     return layer;
@@ -94,6 +94,14 @@
     worldContent.inert = false;
   };
   const mix = (start, end, progress) => start + (end - start) * progress;
+  const targetGeometry = (rect, sourceSize) => {
+    const scale = Math.min(rect.width, rect.height) / sourceSize;
+    return {
+      left: rect.left + rect.width / 2 - sourceSize / 2,
+      top: rect.top + rect.height / 2 - sourceSize / 2,
+      scale
+    };
+  };
 
   async function openProducts() {
     if (open || closing) return;
@@ -128,9 +136,9 @@
     const finalRotation = Math.ceil((startAngle + 1080) / 360) * 360;
     const spinMiddle = startAngle + (finalRotation - startAngle) * 0.58;
 
-    const j = makeLayer(jStage, 'flight-j', centerX, centerY, sourceSize, sourceSize, sourceColor);
-    const o = makeLayer(ringStage, 'flight-o', centerX, centerY, ringSize, ringSize, sourceColor);
-    const s = makeLayer(ringStage, 'flight-s', centerX, centerY, sSize, sSize, sourceColor);
+    const j = makeLayer(jStage, 'flight-j', centerX, centerY, sourceSize, sourceColor);
+    const o = makeLayer(ringStage, 'flight-o', centerX, centerY, ringSize, '#fff');
+    const s = makeLayer(ringStage, 'flight-s', centerX, centerY, sSize, '#fff');
     makeSparks(centerX, centerY);
     world.dataset.state = 'assembling';
 
@@ -143,9 +151,9 @@
     await spin.finished.catch(() => {});
     if (closing) return;
 
-    const jTarget = wordJ.getBoundingClientRect();
-    const oTarget = wordO.getBoundingClientRect();
-    const sTarget = wordS.getBoundingClientRect();
+    const jTarget = targetGeometry(wordJ.getBoundingClientRect(), sourceSize);
+    const oTarget = targetGeometry(wordO.getBoundingClientRect(), ringSize);
+    const sTarget = targetGeometry(wordS.getBoundingClientRect(), sSize);
     const jStartLeft = centerX - sourceSize / 2;
     const jStartTop = centerY - sourceSize / 2;
     const oStartLeft = centerX - ringSize / 2;
@@ -154,19 +162,19 @@
     const sStartTop = centerY - sSize / 2;
 
     const jFlight = track(j.animate([
-      { left: jStartLeft + 'px', top: jStartTop + 'px', width: sourceSize + 'px', height: sourceSize + 'px', transform: 'rotate(' + finalRotation + 'deg)', backgroundColor: '#fff', opacity: 1, offset: 0 },
-      { left: mix(jStartLeft, jTarget.left, 0.78) + 'px', top: mix(jStartTop, jTarget.top, 0.78) + 'px', width: mix(sourceSize, jTarget.width, 0.78) + 'px', height: mix(sourceSize, jTarget.height, 0.78) + 'px', transform: 'rotate(' + finalRotation + 'deg)', backgroundColor: '#fff', opacity: 1, offset: 0.78 },
-      { left: jTarget.left + 'px', top: jTarget.top + 'px', width: jTarget.width + 'px', height: jTarget.height + 'px', transform: 'rotate(' + finalRotation + 'deg)', backgroundColor: '#fff', opacity: 1, offset: 1 }
+      { left: jStartLeft + 'px', top: jStartTop + 'px', transform: 'rotate(' + finalRotation + 'deg) scale(1)', backgroundColor: '#fff', opacity: 1, offset: 0 },
+      { left: mix(jStartLeft, jTarget.left, 0.78) + 'px', top: mix(jStartTop, jTarget.top, 0.78) + 'px', transform: 'rotate(' + finalRotation + 'deg) scale(' + mix(1, jTarget.scale, 0.78) + ')', backgroundColor: '#fff', opacity: 1, offset: 0.78 },
+      { left: jTarget.left + 'px', top: jTarget.top + 'px', transform: 'rotate(' + finalRotation + 'deg) scale(' + jTarget.scale + ')', backgroundColor: '#fff', opacity: 1, offset: 1 }
     ], { duration: 900, fill: 'forwards', easing: 'cubic-bezier(.16,.88,.2,1)' }));
 
-    const glyphFrames = (startLeft, startTop, startSize, target) => [
-      { left: startLeft + 'px', top: startTop + 'px', width: startSize + 'px', height: startSize + 'px', transform: 'scale(1)', opacity: 1, backgroundColor: sourceColor, offset: 0 },
-      { left: mix(startLeft, target.left, 0.54) + 'px', top: mix(startTop, target.top, 0.54) + 'px', width: mix(startSize, target.width, 0.54) + 'px', height: mix(startSize, target.height, 0.54) + 'px', transform: 'scale(1)', opacity: 1, backgroundColor: '#fff', offset: 0.54 },
-      { left: target.left + 'px', top: target.top + 'px', width: target.width + 'px', height: target.height + 'px', transform: 'scale(1)', opacity: 1, backgroundColor: '#fff', offset: 1 }
+    const glyphFrames = (startLeft, startTop, target) => [
+      { left: startLeft + 'px', top: startTop + 'px', transform: 'scale(1)', opacity: 1, backgroundColor: '#fff', offset: 0 },
+      { left: mix(startLeft, target.left, 0.54) + 'px', top: mix(startTop, target.top, 0.54) + 'px', transform: 'scale(' + mix(1, target.scale, 0.54) + ')', opacity: 1, backgroundColor: '#fff', offset: 0.54 },
+      { left: target.left + 'px', top: target.top + 'px', transform: 'scale(' + target.scale + ')', opacity: 1, backgroundColor: '#fff', offset: 1 }
     ];
     const glyphOptions = { duration: 980, fill: 'forwards', easing: 'cubic-bezier(.2,.76,.2,1)' };
-    const oAnimation = track(o.animate(glyphFrames(oStartLeft, oStartTop, ringSize, oTarget), glyphOptions));
-    const sAnimation = track(s.animate(glyphFrames(sStartLeft, sStartTop, sSize, sTarget), glyphOptions));
+    const oAnimation = track(o.animate(glyphFrames(oStartLeft, oStartTop, oTarget), glyphOptions));
+    const sAnimation = track(s.animate(glyphFrames(sStartLeft, sStartTop, sTarget), glyphOptions));
 
     await jFlight.finished.catch(() => {});
     if (closing) return;
