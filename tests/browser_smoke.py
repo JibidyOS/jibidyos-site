@@ -142,7 +142,7 @@ def main():
                 bg='rgb(7, 20, 38)' if dark else 'rgb(248, 250, 255)'
                 ink='rgb(255, 255, 255)' if dark else 'rgb(1, 32, 102)'
                 text='rgb(245, 248, 255)' if dark else ink
-                assert p['bg']==p['texture']==bg, p
+                assert p['bg']=='rgba(0, 0, 0, 0)' and p['texture']==bg, p
                 assert p['mark']==p['ink']==ink and all(f==ink for f in p['flight']), p
                 assert p['title']==p['close']==p['caption']==text, p
                 assert p['art']==('rgb(11, 27, 49)' if dark else 'rgb(237, 242, 250)'), p
@@ -188,11 +188,22 @@ def main():
             })()""")
             assert_same_rect(geometry['base'], geometry['pointer-down'], 'pointer down')
             evaluate("""(() => {
-              window.typingTrace = []; window.morphTrace = [];
+              window.typingTrace = []; window.morphTrace = []; window.rippleTrace = [];
               const world=document.getElementById('products-world');
               const sample=()=> {
                 const glyphs=['j','o','s'].map(k=>world.querySelector('[data-wordmark-'+k+']'));
                 const rects=glyphs.map(g=>g.querySelector('path').getBoundingClientRect());
+                if(world.classList.contains('is-rippling')) {
+                  const css=getComputedStyle(world);
+                  window.rippleTrace.push({time:performance.now(),
+                    x:parseFloat(css.getPropertyValue('--ripple-x')),
+                    y:parseFloat(css.getPropertyValue('--ripple-y')),
+                    radius:parseFloat(css.getPropertyValue('--ripple-radius')),
+                    feather:parseFloat(css.getPropertyValue('--ripple-feather')),
+                    mask:getComputedStyle(world,'::before').maskImage,
+                    homeOpacity:['header','main','footer'].map(sel=>getComputedStyle(document.querySelector('body>'+sel)).opacity),
+                    worldOpacity:css.opacity});
+                }
                 if (world.dataset.state==='assembling') {
                   const flights=['j','o','s'].map(k=>world.querySelector('.flight-'+k)?.getBoundingClientRect());
                   if(flights.every(Boolean))window.morphTrace.push({time:performance.now(),
@@ -262,6 +273,16 @@ def main():
                   [key,path?.getAttribute('d')===format(data.glyphs[key].target,data.glyphs[key].contours)]))};
             })()""")
             light_final=assert_palette(False)
+            wave=evaluate("window.rippleTrace")
+            assert len(wave)>10, wave
+            assert abs(wave[0]['x']-x)<.1 and abs(wave[0]['y']-y)<.1, wave[0]
+            assert all(f['homeOpacity']==['1','1','1'] and f['worldOpacity']=='1' for f in wave), wave
+            assert all('radial-gradient' in f['mask'] for f in wave), wave
+            assert all(b['radius']>=a['radius'] for a,b in zip(wave,wave[1:])), wave
+            assert wave[0]['radius']<50 and wave[-1]['radius']>1000, (wave[0],wave[-1])
+            assert evaluate("!document.getElementById('products-world').classList.contains('is-rippling') && getComputedStyle(document.getElementById('products-world'),'::before').maskImage==='none'")
+            print('RIPPLE PASS: origin matches dial center; advancing feathered mask; original page stays opaque; final mask cleared',len(wave),'frames')
+
             trace = evaluate("window.typingTrace")
             first, last = trace[0], trace[-1]
             typing_ms = last['time'] - first['time']
@@ -358,6 +379,17 @@ def main():
                 raise AssertionError(f'Mobile wordmark overflows the viewport: {mobile_final}')
 
             dark_final=assert_palette(True)
+            assert evaluate("!document.getElementById('products-world').classList.contains('is-rippling')")
+            # Interrupt the wave on mobile, then reopen in reduced motion.
+            evaluate("document.getElementById('products-close').click()")
+            time.sleep(.8)
+            evaluate("document.getElementById('products-trigger').click()")
+            time.sleep(.18)
+            assert evaluate("document.getElementById('products-world').classList.contains('is-rippling')")
+            evaluate("document.getElementById('products-close').click()")
+            time.sleep(.8)
+            assert evaluate("document.getElementById('products-world').hidden && !document.getElementById('products-world').classList.contains('is-rippling') && !document.body.classList.contains('products-logo-in-flight')")
+
             command('Emulation.setEmulatedMedia', {'features':[{'name':'prefers-reduced-motion','value':'reduce'},{'name':'prefers-color-scheme','value':'dark'}]})
             evaluate("document.getElementById('products-close').click()")
             time.sleep(.08)
