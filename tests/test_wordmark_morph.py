@@ -42,7 +42,7 @@ class WordmarkMorphDataTests(unittest.TestCase):
                 self.assertEqual(len(glyph['source']), expected_numbers)
                 self.assertTrue(all(math.isfinite(value) for value in glyph['source'] + glyph['target']))
 
-    def test_central_logo_has_no_stray_ring_fragments_and_aligned_tips(self):
+    def test_central_logo_has_no_stray_ring_fragments_and_clockwise_orientation(self):
         ring = (ROOT / 'assets/jos-o-ring-mask.svg').read_text()
         outline = (ROOT / 'assets/jos-s-glyph-mask.svg').read_text()
         self.assertEqual(len(re.findall(r'M\s*[-0-9]', ring)), 2)
@@ -50,8 +50,8 @@ class WordmarkMorphDataTests(unittest.TestCase):
         d = re.search(r'd="([^"]+)"', outline).group(1)
         coords = [(float(x),float(y)) for x,y in re.findall(r'([-0-9.]+) ([-0-9.]+)',d)]
         top, bottom = coords[0], coords[12]
-        self.assertAlmostEqual(top[0], 230, places=3)
-        self.assertAlmostEqual(bottom[0], 230, places=3)
+        self.assertGreater(top[0] - bottom[0], 90)
+        self.assertAlmostEqual(top[0]+bottom[0], 460, places=3)
         self.assertAlmostEqual(top[1]+bottom[1], 460, places=3)
 
     def test_wordmark_letters_are_positioned_from_font_metrics(self):
