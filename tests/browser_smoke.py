@@ -132,7 +132,7 @@ def main():
                     title:css('#products-title','color'),close:css('.world-close','color'),
                     caption:css('.product-tile','color'),type:css('.product-type','color'),
                     art:css('.product-art','backgroundColor'),
-                    gradient:css('.product-art','backgroundImage'),
+                    gradient:css('.product-art img','objectFit'),
                     flight:[...w.querySelectorAll('.flight-layer path')].map(p=>getComputedStyle(p).fill),
                     ink:css('.dial-j-mask','backgroundColor')};
                 })()""")
@@ -146,7 +146,7 @@ def main():
                 assert p['mark']==p['ink']==ink and all(f==ink for f in p['flight']), p
                 assert p['title']==p['close']==p['caption']==text, p
                 assert p['art']==('rgb(11, 27, 49)' if dark else 'rgb(237, 242, 250)'), p
-                assert p['gradient']!='none', p
+                assert p['gradient']=='cover', p
                 return p
 
             command('Emulation.setEmulatedMedia', {'features':[{'name':'prefers-color-scheme','value':'dark'}]})
@@ -160,6 +160,19 @@ def main():
                 })()""")
                 assert panel=={'background':'rgba(0, 0, 0, 0)','image':'none','grid':False,'orbit':False,'nodes':0}, panel
             assert_clean_dial()
+            cards=evaluate("""(() => [...document.querySelectorAll('.product-tile')].map(a=>({
+              name:a.querySelector('.product-name')?.textContent.trim(),
+              type:a.querySelector('.product-type')?.textContent.trim(),
+              href:a.getAttribute('href'),
+              image:a.querySelector('.product-art img')?.getAttribute('src'),
+              loaded:!!a.querySelector('.product-art img')?.naturalWidth
+            })))()""")
+            expected=['JOS Trove','JOS DAW','JOS Food for Thought','JOS Multilingual Word Puzzle','JOS Psychedelics','JOS Humour']
+            assert [c['name'] for c in cards]==expected, cards
+            assert cards[4]['type']=='Interactive Art', cards[4]
+            assert all(c['loaded'] and c['image'] for c in cards), cards
+            assert [c['href'] for c in cards]==['/trove/','/projects/#jos-daw','/projects/#curiosity-learning','/projects/#word-puzzle','/projects/#jos-psychedelics','/projects/#jos-humour'], cards
+            print('PRODUCT GRID PASS: exact names/order, Interactive Art descriptor, six loaded thumbnails and original destinations')
 
             # A focused dial may keep its accessible outline but must not
             # keep the outer J rotated after the pointer leaves.
