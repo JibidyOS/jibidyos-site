@@ -5,6 +5,7 @@
   const dial = document.getElementById('jos-dial');
   const dialJ = dial?.querySelector('.dial-j-mask');
   const dialCore = document.getElementById('products-trigger');
+  const sScale = .885; // Both S tips overlap the inner ring edge slightly.
   const world = document.getElementById('products-world');
   const closeButton = document.getElementById('products-close');
   const worldContent = document.getElementById('world-content');
@@ -225,7 +226,7 @@
     const ringRects = (x, y, size, squash = 0) => {
       const make = nominal => rectAt(x - nominal * (1 + squash) / 2,
         y - nominal * (1 - squash) / 2, nominal * (1 + squash), nominal * (1 - squash));
-      return [make(size), make(size * .8215)];
+      return [make(size), make(size * sScale)];
     };
     const landed = ringRects(ringX, ringY, ringSize);
     return {
@@ -265,6 +266,12 @@
           mix(origin.y, ringY, travel) - arc, size, squash);
         placeLayer(o, rects[0]);
         placeLayer(s, rects[1]);
+        // Spin the S within the shared, squashing emblem, not the ring.
+        // Return to its exact source orientation before the split.
+        const spin = smooth(clamp((elapsed - ringLaunch) / (ringLand - ringLaunch)));
+        if (elapsed >= ringLand) s.path.removeAttribute('transform');
+        else s.path.setAttribute('transform', `rotate(${-360 * spin} .5 .5)`);
+
       })
     };
   };
@@ -398,7 +405,7 @@
     const centerY = rect.top + rect.height / 2;
     const jMaskSize = rect.width * 0.92;
     const oMaskSize = dialCore.offsetWidth;
-    const sMaskSize = oMaskSize * 0.8215;
+    const sMaskSize = oMaskSize * sScale;
 
     const j = makeMorphLayer(jStage, 'flight-j', centeredMaskRect(jMaskSize, centerX, centerY), wordmarkData.glyphs.J);
     const o = makeMorphLayer(ringStage, 'flight-o', centeredMaskRect(oMaskSize, centerX, centerY), wordmarkData.glyphs.O);
