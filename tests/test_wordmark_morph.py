@@ -54,6 +54,14 @@ class WordmarkMorphDataTests(unittest.TestCase):
         self.assertAlmostEqual(top[0]+bottom[0], 460, places=3)
         self.assertAlmostEqual(top[1]+bottom[1], 460, places=3)
 
+    def test_outer_j_has_smooth_curves_and_straight_caps(self):
+        svg = (ROOT / 'assets/jos-outer-j-mask.svg').read_text()
+        d = re.search(r'd="([^"]+)"', svg).group(1)
+        self.assertEqual(d.count('M'), 1)
+        self.assertEqual(d.count('L'), 3)
+        self.assertEqual(d.count('C'), 8)
+        self.assertTrue(d.endswith('Z'))
+
     def test_wordmark_letters_are_positioned_from_font_metrics(self):
         wordmark = self.data['wordmark']
         self.assertGreater(wordmark['width'], 3000)
