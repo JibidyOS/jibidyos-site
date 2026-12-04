@@ -80,6 +80,23 @@
   const wordmarkGlyphs = [...world.querySelectorAll('.wordmark-glyph')];
   if (!wordJ || !wordO || !wordS || letters.length !== 5) return;
 
+  // The O/S pair starts at the next font pen after J, and advances as
+  // each intervening glyph is inserted. Final coordinates stay exact.
+  const layout = wordmarkData.wordmark.glyphs;
+  const oItem = layout.find(item => item.role === 'o');
+  const sItem = layout.find(item => item.role === 's');
+  const letterItems = layout.filter(item => item.role === 'letter');
+  const oBearing = wordmarkData.glyphs.O.bbox.xMin;
+  const offsets = [...letterItems.map(item =>
+    item.x - wordmarkData.glyphs[item.key].bbox.xMin -
+      item.kerningBefore + oBearing - oItem.x), 0];
+  const setOSOffset = offset => {
+    for (const [group, item] of [[wordO, oItem], [wordS, sItem]]) {
+      group.setAttribute('transform',
+        `matrix(${item.width} 0 0 ${item.height} ${item.x + offset} ${item.y})`);
+    }
+  };
+
   let open = false;
   let closing = false;
   let returnFocus = null;
@@ -93,12 +110,6 @@
   const track = animation => {
     activeAnimations.push(animation);
     return animation;
-  };
-  const waitForCssAnimation = (element, animationName) => {
-    const animation = element.getAnimations().find(candidate => candidate.animationName === animationName);
-    if (!animation) return Promise.resolve();
-    track(animation);
-    return animation.finished.catch(() => {});
   };
   const cancelAnimations = () => {
     activeAnimations.forEach(animation => {
@@ -192,8 +203,31 @@
       }
     };
   };
+  const typeLetter = (letter, from, to) => {
+    const motion = letter.querySelector('.wordmark-letter-motion');
+    motion.style.clipPath = 'inset(-1% 100% -1% -1%)';
+    letter.classList.add('is-visible');
+    let frame;
+    let finish;
+    const promise = new Promise(resolve => { finish = resolve; });
+    const started = performance.now();
+    const render = now => {
+      const linear = Math.min(1, Math.max(0, (now - started) / 140));
+      const progress = linear * linear * (3 - 2 * linear);
+      setOSOffset(mix(from, to, progress));
+      motion.style.clipPath = `inset(-1% ${100 * (1 - progress)}% -1% -1%)`;
+      if (linear < 1) frame = requestAnimationFrame(render);
+      else {
+        motion.style.removeProperty('clip-path');
+        finish();
+      }
+    };
+    frame = requestAnimationFrame(render);
+    activeMorphs.push(() => { cancelAnimationFrame(frame); finish(); });
+    return promise;
+  };
   const revealAllLetters = () => {
-    world.classList.add('reveal-letters');
+    setOSOffset(0);
     wordmarkGlyphs.forEach(glyph => glyph.classList.add('is-visible'));
   };
   const clearStages = () => {
@@ -218,6 +252,7 @@
     world.setAttribute('aria-hidden', 'false');
     worldContent.inert = true;
     world.dataset.state = 'preparing';
+    setOSOffset(offsets[0]);
     world.classList.add('is-visible');
     document.body.classList.add('products-entering');
     document.body.style.overflow = 'hidden';
@@ -227,6 +262,7 @@
     closeButton.focus({ preventScroll: true });
     await nextFrame();
 
+    if (!open || closing) return;
     if (reducedMotion.matches || typeof Element.prototype.animate !== 'function') {
       revealAllLetters();
       settleDialog();
@@ -280,28 +316,24 @@
       { fill: sourceColor, offset: 0 }, { fill: '#fff', offset: 1 }
     ], { duration: 980, fill: 'forwards', easing: 'cubic-bezier(.2,.76,.2,1)' }));
 
-    await jFlight.promise;
-    if (closing) return;
+    await Promise.all([jFlight.promise, oFlight.promise, sFlight.promise,
+      oFill.finished.catch(() => {}), sFill.finished.catch(() => {})]);
+    if (!open || closing) return;
 
+    // All three morphs land before typing begins. Keep J fixed and
+    // translate O and S by the same amount, preserving their spacing.
     wordJ.classList.add('is-visible');
-    j.svg.remove();
-    world.classList.add('reveal-letters');
-    await nextFrame();
-    const letterAnimations = letters.map(letter => waitForCssAnimation(letter.querySelector('.wordmark-letter-motion'), 'letter-arrive'));
-
-    await Promise.allSettled([
-      oFlight.promise,
-      sFlight.promise,
-      oFill.finished.catch(() => {}),
-      sFill.finished.catch(() => {}),
-      ...letterAnimations
-    ]);
-    if (closing) return;
-
     wordO.classList.add('is-visible');
     wordS.classList.add('is-visible');
-    o.svg.remove();
-    s.svg.remove();
+    clearStages();
+    world.dataset.state = 'abbreviation';
+    await wait(150);
+    if (!open || closing) return;
+    world.dataset.state = 'typing';
+    for (let i = 0; i < letters.length; i += 1) {
+      await typeLetter(letters[i], offsets[i], offsets[i + 1]);
+      if (!open || closing) return;
+    }
     settleDialog();
     activeAnimations = [];
     activeMorphs = [];
@@ -314,7 +346,7 @@
     cancelAnimations();
     clearStages();
     worldContent.inert = true;
-    world.classList.remove('is-visible', 'reveal-letters');
+    world.classList.remove('is-visible');
     world.dataset.state = 'closing';
     await wait(reducedMotion.matches ? 0 : 690);
     world.hidden = true;
@@ -322,6 +354,8 @@
     world.setAttribute('aria-hidden', 'true');
     world.dataset.state = 'closed';
     wordmarkGlyphs.forEach(glyph => glyph.classList.remove('is-visible'));
+    letters.forEach(letter => letter.querySelector('.wordmark-letter-motion').style.removeProperty('clip-path'));
+    setOSOffset(0);
     document.body.classList.remove('products-entering');
     document.body.style.overflow = previousOverflow;
     document.body.style.paddingRight = previousPaddingRight;
