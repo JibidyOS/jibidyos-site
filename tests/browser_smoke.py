@@ -161,6 +161,20 @@ def main():
                 assert panel=={'background':'rgba(0, 0, 0, 0)','image':'none','grid':False,'orbit':True,'nodes':4}, panel
             assert_clean_dial()
 
+            # A focused dial may keep its accessible outline but must not
+            # keep the outer J rotated after the pointer leaves.
+            evaluate("document.getElementById('products-trigger').focus()")
+            center=evaluate("""(() => {const r=document.getElementById('products-trigger').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()""")
+            command('Input.dispatchMouseEvent', {'type':'mouseMoved','x':center[0],'y':center[1]})
+            time.sleep(.95)
+            angle_js="new DOMMatrix(getComputedStyle(document.querySelector('.dial-j-mask')).transform)"
+            angle=evaluate(f"Math.atan2(({angle_js}).b,({angle_js}).a)*180/Math.PI")
+            assert abs(angle-28)<.1, angle
+            command('Input.dispatchMouseEvent', {'type':'mouseMoved','x':5,'y':5})
+            time.sleep(.95)
+            angle=evaluate(f"Math.atan2(({angle_js}).b,({angle_js}).a)*180/Math.PI")
+            assert abs(angle)<.1 and evaluate("document.activeElement.id==='products-trigger'"), angle
+            print('HOVER PASS: J returns to 0 degrees despite retained focus')
             root_node = command('DOM.getDocument')['root']['nodeId']
             button_node = command('DOM.querySelector', {
                 'nodeId': root_node, 'selector': '#products-trigger'

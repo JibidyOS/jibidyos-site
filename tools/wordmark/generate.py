@@ -218,7 +218,7 @@ def load_source(name):
     root = ET.parse(ROOT / 'assets' / name).getroot()
     x, y, width, height = map(float, root.attrib['viewBox'].split())
     path = root.find('{http://www.w3.org/2000/svg}path')
-    contours = parse_path(path.attrib['d'], curve_steps=1)
+    contours = parse_path(path.attrib['d'], curve_steps=CURVE_STEPS)
     largest = max(abs(signed_area(c)) for c in contours)
     # The traced O asset contains two tiny raster-trace specks; they are not part of the ring.
     contours = [c for c in contours if abs(signed_area(c)) >= largest * 0.02]
