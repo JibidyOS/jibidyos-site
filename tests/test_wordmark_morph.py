@@ -1,0 +1,78 @@
+import json
+import math
+import re
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def load_morph_data():
+    source = (ROOT / 'assets/wordmark-morph-data.js').read_text(encoding='utf-8')
+    prefix = 'window.JOS_WORDMARK_DATA = '
+    start = source.find(prefix)
+    if start < 0:
+        raise AssertionError('Morph data must expose window.JOS_WORDMARK_DATA')
+    return json.loads(source[start + len(prefix):].strip().removesuffix(';'))
+
+
+class WordmarkMorphDataTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.data = load_morph_data()
+
+    def test_wordmark_is_generated_from_the_site_display_face(self):
+        self.assertEqual(self.data['font'], 'Noto Sans Bold')
+        self.assertEqual(self.data['wordmark']['text'], 'JibidyOS')
+        self.assertEqual([item['char'] for item in self.data['wordmark']['glyphs']], list('JibidyOS'))
+        self.assertIn('resolved system-ui bold on ASQAB', self.data['fontSource'])
+
+    def test_logo_and_font_contours_have_compatible_bezier_topology(self):
+        for key in 'JOS':
+            with self.subTest(glyph=key):
+                glyph = self.data['glyphs'][key]
+                self.assertGreater(glyph['sourceBox']['width'], 0)
+                self.assertGreater(glyph['sourceBox']['height'], 0)
+                self.assertEqual(len(glyph['source']), len(glyph['target']))
+                self.assertEqual(glyph['contours'], glyph['sourceContourCounts'])
+                self.assertEqual(len(glyph['contours']), 2 if key == 'O' else 1)
+                self.assertTrue(all(count == self.data['segmentsPerContour'] for count in glyph['contours']))
+                self.assertNotEqual(glyph['source'], glyph['target'])
+                expected_numbers = sum(2 + count * 6 for count in glyph['contours'])
+                self.assertEqual(len(glyph['source']), expected_numbers)
+                self.assertTrue(all(math.isfinite(value) for value in glyph['source'] + glyph['target']))
+
+    def test_wordmark_letters_are_positioned_from_font_metrics(self):
+        wordmark = self.data['wordmark']
+        self.assertGreater(wordmark['width'], 3000)
+        self.assertEqual(wordmark['height'], 1000)
+        self.assertEqual(wordmark['unitsPerEm'], 1000)
+        self.assertEqual(len(wordmark['glyphs']), 8)
+        self.assertTrue(all(item['width'] > 0 and item['height'] > 0 for item in wordmark['glyphs']))
+        self.assertTrue(all(item['x'] >= 0 and item['y'] >= 0 for item in wordmark['glyphs']))
+
+    def test_transition_uses_path_interpolation_not_a_fade_swap(self):
+        script = (ROOT / 'assets/home-transition.js').read_text(encoding='utf-8')
+        self.assertIn('const animateMorph =', script)
+        self.assertIn("layer.path.setAttribute('d', pathFromNumbers(values, glyph.contours))", script)
+        self.assertIn("layer.path.setAttribute('d', pathFromNumbers(glyph.target, glyph.contours))", script)
+        self.assertIn('wordmark-letter-motion', script)
+
+    def test_dial_button_geometry_is_locked_for_all_interaction_states(self):
+        css = (ROOT / 'assets/home-transition.css').read_text(encoding='utf-8')
+        base = re.search(r'\.dial-core\{([^}]*)\}', css).group(1)
+        self.assertIn('transform:translate(-50%,-50%)', base)
+        self.assertIn('transition:filter', base)
+        self.assertNotIn('transition:transform', base)
+        dial_rules = re.findall(r'[^{}]*\.dial-core[^{}]*\{([^}]*)\}', css)
+        self.assertTrue(dial_rules)
+        self.assertTrue(all('scale(' not in rule for rule in dial_rules))
+        self.assertIn('.dial-core:hover,.dial-core:active,.dial-core:focus,.dial-core:focus-visible{transform:translate(-50%,-50%)}', css)
+        self.assertIn('@media(max-width:640px)', css)
+        script = (ROOT / 'assets/home-transition.js').read_text(encoding='utf-8')
+        self.assertIn('scrollbarCompensation', script)
+        self.assertIn('previousPaddingRight', script)
+
+
+if __name__ == '__main__':
+    unittest.main()
