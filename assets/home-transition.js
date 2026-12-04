@@ -203,26 +203,41 @@
       }
     };
   };
-  const typeLetter = (letter, from, to) => {
-    const motion = letter.querySelector('.wordmark-letter-motion');
-    motion.style.clipPath = 'inset(-1% 100% -1% -1%)';
-    letter.classList.add('is-visible');
+  // A single clock drives overlapping fades and the independent insertion
+  // advances. No dwell between the completed morph and the first fade.
+  const typeWordmark = () => {
+    const stagger = 60;
+    const fadeDuration = 300;
+    const total = (letters.length - 1) * stagger + fadeDuration;
+    const motions = letters.map(letter => letter.querySelector('.wordmark-letter-motion'));
+    motions.forEach(motion => { motion.style.opacity = '0'; });
+    letters.forEach(letter => letter.classList.add('is-visible'));
     let frame;
     let finish;
     const promise = new Promise(resolve => { finish = resolve; });
     const started = performance.now();
+    const clamp = value => Math.min(1, Math.max(0, value));
     const render = now => {
-      const linear = Math.min(1, Math.max(0, (now - started) / 65));
-      const progress = linear * linear * (3 - 2 * linear);
-      setOSOffset(mix(from, to, progress));
-      motion.style.clipPath = `inset(-1% ${100 * (1 - progress)}% -1% -1%)`;
-      if (linear < 1) frame = requestAnimationFrame(render);
+      const elapsed = Math.max(0, now - started);
+      let offset = offsets[0];
+      for (let i = 0; i < motions.length; i += 1) {
+        const age = elapsed - i * stagger;
+        // Make room for each glyph as its fade begins, well before it
+        // becomes opaque. All five opacity ramps can run simultaneously.
+        const advance = easeOut(clamp(age / stagger));
+        offset += (offsets[i + 1] - offsets[i]) * advance;
+        const fade = clamp(age / fadeDuration);
+        motions[i].style.opacity = String(fade * fade * (3 - 2 * fade));
+      }
+      setOSOffset(offset);
+      if (elapsed < total) frame = requestAnimationFrame(render);
       else {
-        motion.style.removeProperty('clip-path');
+        setOSOffset(0);
+        motions.forEach(motion => motion.style.removeProperty('opacity'));
         finish();
       }
     };
-    frame = requestAnimationFrame(render);
+    render(started);
     activeMorphs.push(() => { cancelAnimationFrame(frame); finish(); });
     return promise;
   };
@@ -326,14 +341,9 @@
     wordO.classList.add('is-visible');
     wordS.classList.add('is-visible');
     clearStages();
-    world.dataset.state = 'abbreviation';
-    await wait(35);
-    if (!open || closing) return;
     world.dataset.state = 'typing';
-    for (let i = 0; i < letters.length; i += 1) {
-      await typeLetter(letters[i], offsets[i], offsets[i + 1]);
-      if (!open || closing) return;
-    }
+    await typeWordmark();
+    if (!open || closing) return;
     settleDialog();
     activeAnimations = [];
     activeMorphs = [];
@@ -354,7 +364,7 @@
     world.setAttribute('aria-hidden', 'true');
     world.dataset.state = 'closed';
     wordmarkGlyphs.forEach(glyph => glyph.classList.remove('is-visible'));
-    letters.forEach(letter => letter.querySelector('.wordmark-letter-motion').style.removeProperty('clip-path'));
+    letters.forEach(letter => letter.querySelector('.wordmark-letter-motion').style.removeProperty('opacity'));
     setOSOffset(0);
     document.body.classList.remove('products-entering');
     document.body.style.overflow = previousOverflow;
