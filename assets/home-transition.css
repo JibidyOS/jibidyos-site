@@ -96,3 +96,5 @@ body.products-logo-in-flight .dial-s-mask{visibility:hidden}
 
 /* Preserve the full approved DAW artwork without clipping the monitor or tablet. */
 .product-art--daw{background:#141019}.product-art--daw img{object-fit:contain}
+
+.product-art--full{background:#071526}.product-art--full img{object-fit:contain}
