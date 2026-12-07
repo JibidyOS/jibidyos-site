@@ -167,11 +167,11 @@ def main():
               image:a.querySelector('.product-art img')?.getAttribute('src'),
               loaded:!!a.querySelector('.product-art img')?.naturalWidth
             })))()""")
-            expected=['JOS Trove','JOS DAW','JOS Food for Thought','JOS Multilingual Word Puzzle','JOS Psychedelics','JOS Everchat','JOS CharLex','JOS Smart Recorder','JOS Life','Smart Shopping List','JOS Calendar','JOS Voice Memos']
+            expected=['JOS Trove', 'JOS DAW', 'JOS Food for Thought', 'JOS Multilingual Word Puzzle', 'JOS Psychedelics', 'JOS Calendar', 'JOS Voice Memos', 'JOS Smart Recorder', 'JOS Chat', 'JOS Linguistic Analysis', 'JOS Smart Shopping', 'JOS Life']
             assert [c['name'] for c in cards]==expected, cards
             assert cards[4]['type']=='Interactive Art', cards[4]
             assert all(c['loaded'] and c['image'] for c in cards), cards
-            assert [c['href'] for c in cards]==['/trove/','/projects/#jos-daw','/projects/#curiosity-learning','/projects/#word-puzzle','/projects/#jos-psychedelics','/projects/#jos-everchat','/projects/#jos-charlex','/projects/#jos-smart-recorder','/projects/#jos-life','/projects/#jos-shopping-list','/projects/#jos-calendar','/projects/#jos-voice-memos'], cards
+            assert [c['href'] for c in cards]==['/trove/', '/projects/#jos-daw', '/projects/#curiosity-learning', '/projects/#word-puzzle', '/projects/#jos-psychedelics', '/projects/#jos-calendar', '/projects/#jos-voice-memos', '/projects/#jos-smart-recorder', '/projects/#jos-everchat', '/projects/#jos-charlex', '/projects/#jos-shopping-list', '/projects/#jos-life'], cards
             print('PRODUCT GRID PASS: exact names/order, Interactive Art descriptor, twelve loaded thumbnails and original destinations')
 
             # A focused dial may keep its accessible outline but must not
