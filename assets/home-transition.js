@@ -514,6 +514,14 @@
     previewSubtitle.textContent = card.querySelector('.product-type').textContent;
     previewSummary.textContent = card.dataset.summary;
     previewLearn.href = card.href;
+    const subscription = document.getElementById('preview-subscribe');
+    if (subscription) {
+      const name = previewTitle.textContent.trim();
+      const topic = name + ' release and product updates';
+      const body = 'I would like to receive ' + topic + ' by email at the address I am sending from. Please confirm my subscription request. I understand I can unsubscribe at any time.';
+      subscription.href = 'mailto:contact@jibidyos.com?subject=' + encodeURIComponent('JOS email updates | ' + topic) + '&body=' + encodeURIComponent(body);
+      subscription.setAttribute('aria-label', 'Request email updates for ' + name);
+    }
     catalog.inert = true;
     if (!reducedMotion.matches && art.animate) {
       ghost = art.cloneNode(true);
