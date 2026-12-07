@@ -169,10 +169,10 @@ def main():
             })))()""")
             expected=['JOS Trove', 'JOS DAW', 'JOS Calendar', 'JOS Voice Memos', 'JOS Smart Recorder', 'JOS Chat', 'JOS Smart Shopping', 'JOS Notes', 'JOS Life', 'JOS Multilingual Word Puzzle', 'JOS Psychedelics', 'JOS Food for Thought', 'JOS LingAn']
             assert [c['name'] for c in cards]==expected, cards
-            assert cards[10]['type']=='Interactive Art', cards[10]
+            assert [c["type"] for c in cards]==['Multi-factor authentication and account security', 'Music production with advanced sound design and automation', 'Customizable scheduling, appointments and event planning', 'Voice recording, transcription and searchable spoken notes', 'Automatic capture and organization of musical performances', 'Wrapper for Multi-Agentic Workflows', 'Shopping lists, price comparisons and purchase planning', 'Structured, shared knowledge for humans and AI agents', 'An integrated workspace for everyday life and personal organization', 'Multilingual word deduction and vocabulary discovery', 'Interactive generative art and visual experimentation', 'Thought-provoking questions, ideas and perspectives', 'Statistical analysis of language and conversational patterns'], cards
             assert all(c['loaded'] and c['image'] for c in cards), cards
             assert [c['href'] for c in cards]==['/trove/', '/projects/#jos-daw', '/projects/#jos-calendar', '/projects/#jos-voice-memos', '/projects/#jos-smart-recorder', '/projects/#jos-everchat', '/projects/#jos-shopping-list', '/projects/#jos-notes', '/projects/#jos-life', '/projects/#word-puzzle', '/projects/#jos-psychedelics', '/projects/#curiosity-learning', '/projects/#jos-charlex'], cards
-            print('PRODUCT GRID PASS: exact names/order, Interactive Art descriptor, thirteen loaded thumbnails and original destinations')
+            print('PRODUCT GRID PASS: exact names/order, descriptive subtitles, thirteen loaded thumbnails and original destinations')
 
             # A focused dial may keep its accessible outline but must not
             # keep the outer J rotated after the pointer leaves.
