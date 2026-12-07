@@ -1,1 +1,37 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 360"><defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#07172B"/><stop offset="1" stop-color="#102F3A"/></linearGradient><radialGradient id="glow"><stop stop-color="#3DD9C5" stop-opacity=".3"/><stop offset="1" stop-color="#3DD9C5" stop-opacity="0"/></radialGradient><linearGradient id="metal" x1="180" y1="80" x2="382" y2="290"><stop stop-color="#C9F8EF"/><stop offset=".28" stop-color="#5BCBBF"/><stop offset=".7" stop-color="#278A91"/><stop offset="1" stop-color="#16465D"/></linearGradient><linearGradient id="glass" x1="345" y1="110" x2="470" y2="254"><stop stop-color="#284B64"/><stop offset="1" stop-color="#10263B"/></linearGradient></defs><rect width="560" height="360" fill="url(#bg)"/><circle cx="278" cy="179" r="166" fill="url(#glow)"/><circle cx="278" cy="179" r="130" stroke="#78D8CD" stroke-opacity=".2"/><circle cx="278" cy="179" r="111" stroke="#78D8CD" stroke-opacity=".25" stroke-dasharray="2 8"/><circle cx="278" cy="179" r="93" stroke="#A2F4E8" stroke-opacity=".5" stroke-width="2"/><path d="M278 76L350 105V173C350 221 324 257 278 281C232 257 206 221 206 173V105L278 76Z" fill="url(#metal)" stroke="#C6FFF3" stroke-width="2"/><path d="M278 94L333 116V171C333 208 312 237 278 257C244 237 223 208 223 171V116L278 94Z" fill="#0D3447" stroke="#D0FFF4" stroke-opacity=".35"/><path d="M257 167V151C257 139 266 130 278 130C290 130 299 139 299 151V167" stroke="#C5FFF3" stroke-width="8" stroke-linecap="round"/><rect x="247" y="163" width="62" height="54" rx="13" fill="#E2FFF8"/><circle cx="278" cy="185" r="7" fill="#176A72"/><path d="M278 191V202" stroke="#176A72" stroke-width="5" stroke-linecap="round"/><g transform="translate(372 112)"><rect width="139" height="132" rx="16" fill="url(#glass)" stroke="#8ADBD0" stroke-opacity=".5"/><text x="20" y="34" fill="#9FCBCB" font-family="system-ui" font-size="9" letter-spacing="2">ONE-TIME CODE</text><text x="18" y="73" fill="#F0FFFC" font-family="monospace" font-size="25" font-weight="650">482 619</text><rect x="19" y="91" width="101" height="4" rx="2" fill="#274B5A"/><rect x="19" y="91" width="68" height="4" rx="2" fill="#62DCCB"/></g><text x="48" y="320" fill="#92CFC7" font-family="system-ui" font-size="10" font-weight="650" letter-spacing="3">PRIVATE BY DESIGN</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 360" role="img" aria-label="Conceptual black JOS Trove authenticator interface">
+  <defs>
+    <radialGradient id="bg" cx=".53" cy=".40" r=".72"><stop stop-color="#242426"/><stop offset=".57" stop-color="#101012"/><stop offset="1" stop-color="#050506"/></radialGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#66666a"/><stop offset=".24" stop-color="#252527"/><stop offset=".65" stop-color="#151517"/><stop offset="1" stop-color="#454548"/></linearGradient>
+    <linearGradient id="panel" x2="0" y2="1"><stop stop-color="#111113"/><stop offset="1" stop-color="#080809"/></linearGradient>
+    <filter id="shadow" x="-.4" y="-.3" width="1.8" height="1.7"><feDropShadow dx="0" dy="13" stdDeviation="18" flood-color="#000" flood-opacity=".8"/></filter>
+    <clipPath id="screen"><rect x="153" y="18" width="254" height="326" rx="24"/></clipPath>
+  </defs>
+  <rect width="560" height="360" fill="url(#bg)"/>
+  <ellipse cx="280" cy="338" rx="175" ry="15" fill="#000" opacity=".5"/>
+  <rect x="149" y="14" width="262" height="334" rx="28" fill="#080809" stroke="url(#rim)" stroke-width="1.6" filter="url(#shadow)"/>
+  <g clip-path="url(#screen)" font-family="system-ui,-apple-system,BlinkMacSystemFont,sans-serif">
+    <rect x="153" y="18" width="254" height="326" fill="url(#panel)"/>
+    <text x="171" y="48" font-size="10" font-weight="600" fill="#b4b4b8" letter-spacing="1.1">JOS TROVE</text>
+    <circle cx="384" cy="44" r="10" fill="#232325" stroke="#363638"/>
+    <path d="M380 44h8m-4-4v8" stroke="#eee" stroke-width="1.5" stroke-linecap="round"/>
+    <text x="171" y="77" font-size="24" font-weight="650" letter-spacing="-.9" fill="#f6f6f7">Authenticator</text>
+    <rect x="170" y="90" width="220" height="27" rx="8" fill="#1b1b1d" stroke="#29292c"/>
+    <circle cx="182" cy="103" r="4" fill="none" stroke="#77777c" stroke-width="1.2"/><path d="m185 106 3 3" stroke="#77777c" stroke-width="1.2" stroke-linecap="round"/>
+    <text x="194" y="107" font-size="10" fill="#8c8c91">Search accounts</text>
+    <g fill="#171719" stroke="#29292c">
+      <rect x="170" y="128" width="220" height="59" rx="10"/>
+      <rect x="170" y="194" width="220" height="59" rx="10"/>
+      <rect x="170" y="260" width="220" height="59" rx="10"/>
+    </g>
+    <g fill="#28282b">
+      <rect x="180" y="144" width="28" height="28" rx="7"/>
+      <rect x="180" y="210" width="28" height="28" rx="7"/>
+      <rect x="180" y="276" width="28" height="28" rx="7"/>
+    </g>
+    <g font-size="14" font-weight="650" fill="#dadade" text-anchor="middle"><text x="194" y="163">G</text><text x="194" y="229">D</text><text x="194" y="295">M</text></g>
+    <g font-size="10" fill="#a3a3a8"><text x="219" y="147">Google</text><text x="219" y="213">Developer account</text><text x="219" y="279">Microsoft</text></g>
+    <g font-size="22" font-weight="550" letter-spacing="1" fill="#f4f4f5" style="font-variant-numeric:tabular-nums"><text x="218" y="172">482 619</text><text x="218" y="238">930 247</text><text x="218" y="304">751 806</text></g>
+    <g fill="none" stroke-width="2.1"><circle cx="371" cy="157.5" r="8" stroke="#38383b"/><circle cx="371" cy="223.5" r="8" stroke="#38383b"/><circle cx="371" cy="289.5" r="8" stroke="#38383b"/><g stroke="#c2c2c7" stroke-linecap="round" stroke-dasharray="34 51"><circle cx="371" cy="157.5" r="8" transform="rotate(-90 371 157.5)"/><circle cx="371" cy="223.5" r="8" transform="rotate(-90 371 223.5)"/><circle cx="371" cy="289.5" r="8" transform="rotate(-90 371 289.5)"/></g></g>
+    <rect x="251" y="333" width="58" height="3" rx="1.5" fill="#6b6b6e"/>
+  </g>
+</svg>
