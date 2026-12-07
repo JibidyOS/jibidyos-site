@@ -172,7 +172,7 @@ def main():
             assert cards[4]['type']=='Interactive Art', cards[4]
             assert all(c['loaded'] and c['image'] for c in cards), cards
             assert [c['href'] for c in cards]==['/trove/','/projects/#jos-daw','/projects/#curiosity-learning','/projects/#word-puzzle','/projects/#jos-psychedelics'], cards
-            print('PRODUCT GRID PASS: exact names/order, Interactive Art descriptor, six loaded thumbnails and original destinations')
+            print('PRODUCT GRID PASS: exact names/order, Interactive Art descriptor, five loaded thumbnails and original destinations')
 
             # A focused dial may keep its accessible outline but must not
             # keep the outer J rotated after the pointer leaves.
