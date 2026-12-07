@@ -430,6 +430,7 @@
     closing = true;
     open = false;
     cancelAnimations();
+    resetPreview();
     clearStages();
     // Retain a partial mask during the closing fade if Escape interrupted
     // the wave; removing it immediately would flash the entire backdrop.
@@ -453,11 +454,111 @@
     if (returnFocus && returnFocus.isConnected) returnFocus.focus({ preventScroll: true });
   }
 
-  const focusables = () => [closeButton, ...(!worldContent.inert ? [...worldContent.querySelectorAll('a[href],button:not([disabled])')] : [])];
+  // Focused product view: animate the selected artwork itself, not a generic modal.
+  const catalog = document.getElementById('product-catalog');
+  const preview = document.getElementById('product-preview');
+  const previewBack = document.getElementById('preview-back');
+  const previewArt = document.getElementById('preview-art');
+  const previewImage = document.getElementById('preview-image');
+  const previewCopy = document.getElementById('preview-copy');
+  const previewTitle = document.getElementById('preview-title');
+  const previewSubtitle = document.getElementById('preview-subtitle');
+  const previewSummary = document.getElementById('preview-summary');
+  const previewLearn = document.getElementById('preview-learn');
+  let selected = null, savedScroll = 0, previewEpoch = 0, ghost = null;
+  let previewAnimations = [];
+  const playPreview = (el, frames, options) => {
+    if (reducedMotion.matches || !el.animate) return Promise.resolve();
+    const anim = el.animate(frames, options);
+    previewAnimations.push(anim);
+    return anim.finished.catch(() => {});
+  };
+  const clearPreviewMotion = () => {
+    previewAnimations.forEach(a => a.cancel());
+    previewAnimations = [];
+    ghost?.remove(); ghost = null;
+    catalog.style.removeProperty('opacity');
+    previewArt.style.removeProperty('visibility');
+    previewCopy.style.removeProperty('opacity');
+    catalog.querySelectorAll('.preview-selected').forEach(el => el.classList.remove('preview-selected'));
+  };
+  const resetPreview = (restore = false) => {
+    const card = selected;
+    ++previewEpoch;
+    clearPreviewMotion();
+    selected = null;
+    preview.hidden = true;
+    preview.inert = true;
+    catalog.hidden = false;
+    catalog.inert = false;
+    world.classList.remove('is-product-focused');
+    world.setAttribute('aria-labelledby','products-title');
+    if (restore) {
+      world.scrollTop = savedScroll;
+      card?.focus({preventScroll:true});
+    } else world.scrollTop = 0;
+  };
+  async function showPreview(card) {
+    if (selected || world.dataset.state !== 'open') return;
+    selected = card;
+    const epoch = ++previewEpoch;
+    savedScroll = world.scrollTop;
+    const art = card.querySelector('.product-art');
+    const img = art.querySelector('img');
+    const start = art.getBoundingClientRect();
+    previewImage.src = img.currentSrc || img.src;
+    previewImage.alt = img.alt || card.querySelector('.product-name').textContent;
+    previewImage.width = Number(img.getAttribute('width')) || img.naturalWidth;
+    previewImage.height = Number(img.getAttribute('height')) || img.naturalHeight;
+    previewTitle.textContent = card.querySelector('.product-name').textContent;
+    previewSubtitle.textContent = card.querySelector('.product-type').textContent;
+    previewSummary.textContent = card.dataset.summary;
+    previewLearn.href = card.href;
+    catalog.inert = true;
+    if (!reducedMotion.matches && art.animate) {
+      ghost = art.cloneNode(true);
+      ghost.classList.add('preview-ghost');
+      ghost.setAttribute('aria-hidden','true');
+      Object.assign(ghost.style,{left:start.left+'px',top:start.top+'px',width:start.width+'px',height:start.height+'px'});
+      world.append(ghost);
+      art.classList.add('preview-selected');
+      await playPreview(catalog,[{opacity:1},{opacity:0}],{duration:170,easing:'ease-out',fill:'forwards'});
+      if (epoch !== previewEpoch) return;
+    }
+    catalog.hidden = true;
+    catalog.style.opacity = '';
+    preview.hidden = false;
+    preview.inert = false;
+    world.classList.add('is-product-focused');
+    world.setAttribute('aria-labelledby','preview-title');
+    world.scrollTop = 0;
+    previewTitle.focus({preventScroll:true});
+    const end = previewArt.getBoundingClientRect();
+    if (ghost) {
+      previewArt.style.visibility = 'hidden';
+      previewCopy.style.opacity = '0';
+        // Animate the frame dimensions independently to retain undistorted artwork.
+      await playPreview(ghost,[{left:start.left+'px',top:start.top+'px',width:start.width+'px',height:start.height+'px'},{left:end.left+'px',top:end.top+'px',width:end.width+'px',height:end.height+'px'}],{duration:420,easing:'cubic-bezier(.2,.8,.2,1)',fill:'forwards'});
+      if (epoch !== previewEpoch) return;
+      ghost.remove(); ghost=null;
+      previewArt.style.removeProperty('visibility');
+      await playPreview(previewCopy,[{opacity:0,transform:'translateY(9px)'},{opacity:1,transform:'translateY(0)'}],{duration:260,easing:'ease-out',fill:'forwards'});
+      if (epoch !== previewEpoch) return;
+      previewCopy.style.removeProperty('opacity');
+      clearPreviewMotion();
+    }
+  }
+  catalog.addEventListener('click',event=>{
+    const card=event.target.closest('.product-tile');
+    if (!card || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault(); showPreview(card);
+  });
+  previewBack.addEventListener('click',()=>resetPreview(true));
+  const focusables = () => [closeButton, ...(!worldContent.inert ? [...(selected ? preview : catalog).querySelectorAll('a[href],button:not([disabled])')].filter(el=>!el.closest('[hidden],[inert]')) : [])];
   world.addEventListener('keydown', event => {
     if (event.key === 'Escape') {
       event.preventDefault();
-      closeProducts();
+      if (selected) resetPreview(true); else closeProducts();
       return;
     }
     if (event.key !== 'Tab') return;
