@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import base64
 import functools
-import hashlib
 import json
 import os
 import shutil
@@ -129,6 +128,44 @@ def cdp_client(ws):
     return command, evaluate
 
 
+def _open_page(chrome: str, port: int, profile: str, route: str):
+    debug_port = free_port()
+    proc = subprocess.Popen(
+        [
+            chrome,
+            "--headless=new",
+            "--no-sandbox",
+            "--disable-gpu",
+            "--disable-dev-shm-usage",
+            f"--remote-debugging-port={debug_port}",
+            "--remote-allow-origins=*",
+            f"--user-data-dir={profile}",
+            f"http://127.0.0.1:{port}{route}",
+        ],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    target = None
+    for _ in range(60):
+        try:
+            with urllib.request.urlopen(f"http://127.0.0.1:{debug_port}/json", timeout=1) as r:
+                pages = json.load(r)
+            target = next((p for p in pages if p.get("type") == "page"), None)
+            if target:
+                break
+        except Exception:
+            pass
+        time.sleep(0.2)
+    assert target, "No Chromium page target"
+    ws = _StdlibWS(target["webSocketDebuggerUrl"], timeout=10)
+    cmd, evaluate = cdp_client(ws)
+    for _ in range(40):
+        if evaluate("!!document.querySelector('.jos-dl-btn')"):
+            break
+        time.sleep(0.1)
+    return proc, ws, cmd, evaluate
+
+
 def main() -> int:
     chrome = (
         os.environ.get("CHROME_BIN")
@@ -139,7 +176,12 @@ def main() -> int:
     if not chrome:
         raise RuntimeError("Chromium/Chrome not found")
 
-    # Stage a temporary copy of site with a test approved catalog.json to test 1-click download rendering
+    # 1) Verify repository's live default catalog remains unapproved (approved_version: null)
+    live_catalog = json.loads((ROOT / "downloads" / "catalog.json").read_text(encoding="utf-8"))
+    assert live_catalog["products"]["jos-daw"]["channels"]["beta"]["approved_version"] is None
+    assert live_catalog["products"]["jos-daw"]["channels"]["stable"]["approved_version"] is None
+
+    # 2) Stage temporary copies to test approved Linux, Windows, macOS (Universal + Arm64 + Intel), and safety blocks
     with tempfile.TemporaryDirectory(prefix="jos-dl-site-") as site_tmp, tempfile.TemporaryDirectory(
         prefix="jos-dl-prof-"
     ) as profile:
@@ -185,6 +227,28 @@ def main() -> int:
                                     "size": 42000,
                                     "sha256": "d" * 64,
                                 },
+                                "macos_universal_offline": {
+                                    "filename": "jos-daw-0.1.0-beta.2-macos-universal.dmg",
+                                    "url": "https://downloads.jibidyos.com/jos-daw/beta/0.1.0-beta.2/jos-daw-0.1.0-beta.2-macos-universal.dmg",
+                                    "size": 82000000,
+                                    "sha256": "e" * 64,
+                                    "min_os_version": "macOS 12.0+",
+                                    "signing_status": "Developer ID Signed & Notarized",
+                                },
+                                "macos_arm64_offline": {
+                                    "filename": "jos-daw-0.1.0-beta.2-macos-arm64.dmg",
+                                    "url": "https://downloads.jibidyos.com/jos-daw/beta/0.1.0-beta.2/jos-daw-0.1.0-beta.2-macos-arm64.dmg",
+                                    "size": 52000000,
+                                    "sha256": "f" * 64,
+                                    "min_os_version": "macOS 12.0+",
+                                    "signing_status": "Developer ID Signed & Notarized",
+                                },
+                                "macos_x86_64_offline": {
+                                    "filename": "jos-daw-0.1.0-beta.2-macos-x86_64.dmg",
+                                    "url": "https://github.com/JibidyOperatingSystem/jibidy-os/actions/runs/999/artifacts/123",
+                                    "size": 54000000,
+                                    "sha256": "0" * 64,
+                                },
                             },
                             "previous_approved_versions": [
                                 {
@@ -201,44 +265,8 @@ def main() -> int:
 
         server = ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(QuietHandler, directory=str(site_dir)))
         threading.Thread(target=server.serve_forever, daemon=True).start()
-        debug_port = free_port()
-        proc = subprocess.Popen(
-            [
-                chrome,
-                "--headless=new",
-                "--no-sandbox",
-                "--disable-gpu",
-                "--disable-dev-shm-usage",
-                f"--remote-debugging-port={debug_port}",
-                "--remote-allow-origins=*",
-                f"--user-data-dir={profile}",
-                f"http://127.0.0.1:{server.server_port}/products/daw/",
-            ],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
-        ws = None
+        proc, ws, _cmd, evaluate = _open_page(chrome, server.server_port, profile, "/products/daw/")
         try:
-            target = None
-            for _ in range(60):
-                try:
-                    with urllib.request.urlopen(f"http://127.0.0.1:{debug_port}/json", timeout=1) as r:
-                        pages = json.load(r)
-                    target = next((p for p in pages if p.get("type") == "page"), None)
-                    if target:
-                        break
-                except Exception:
-                    pass
-                time.sleep(0.2)
-            assert target, "No Chromium page target"
-            ws = _StdlibWS(target["webSocketDebuggerUrl"], timeout=10)
-            _cmd, evaluate = cdp_client(ws)
-            for _ in range(40):
-                ready = evaluate("!!document.querySelector('.jos-dl-btn')")
-                if ready:
-                    break
-                time.sleep(0.1)
-
             href_initial = evaluate("document.querySelector('.jos-dl-btn').getAttribute('href')")
             assert href_initial.startswith("https://downloads.jibidyos.com/jos-daw/beta/0.1.0-beta.2/"), href_initial
 
@@ -253,7 +281,33 @@ def main() -> int:
 
             hash_txt = evaluate("document.querySelector('.jos-dl-hash').textContent")
             assert "b" * 64 in hash_txt, hash_txt
-            print("jibidyos.com downloads smoke test PASSED:", href_initial, href_win_smart, href_win_off)
+
+            # Switch to macOS: Universal 2 and Apple Silicon succeed; expiring CI URL for x86_64 fails closed!
+            evaluate("document.querySelector('[data-plat=\"macos\"]').click()")
+            href_mac_uni = evaluate("document.querySelector('.jos-dl-btn').getAttribute('href')")
+            assert href_mac_uni.endswith("macos-universal.dmg"), href_mac_uni
+
+            evaluate("document.querySelector('[data-mac-arch=\"arm64\"]').click()")
+            href_mac_arm = evaluate("document.querySelector('.jos-dl-btn').getAttribute('href')")
+            assert href_mac_arm.endswith("macos-arm64.dmg"), href_mac_arm
+
+            evaluate("document.querySelector('[data-mac-arch=\"x86_64\"]').click()")
+            blocked_classes = evaluate("document.querySelector('.jos-dl-btn').className")
+            assert "is-disabled" in blocked_classes, f"Expiring CI URL was not blocked: {blocked_classes}"
+
+            # Check helper guard directly for non-HTTPS and SAS tokens
+            assert evaluate("window.__JOS_DOWNLOADS_TEST__.isSafePublicDownloadUrl('http://evil.example/a.exe')") is False
+            assert evaluate("window.__JOS_DOWNLOADS_TEST__.isSafePublicDownloadUrl('https://cdn.example/a.exe?X-Amz-Signature=abc')") is False
+            assert evaluate("window.__JOS_DOWNLOADS_TEST__.isSafePublicDownloadUrl('https://downloads.jibidyos.com/jos-daw/beta/0.1.0/app.run')") is True
+
+            print(
+                "jibidyos.com downloads smoke test PASSED:",
+                href_initial,
+                href_win_smart,
+                href_win_off,
+                href_mac_uni,
+                href_mac_arm,
+            )
         finally:
             if ws:
                 ws.close()

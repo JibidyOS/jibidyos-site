@@ -5,6 +5,50 @@
     "/downloads/catalog.json",
   ];
 
+  const EXPIRING_URL_PATTERNS = [
+    /\/actions\/runs\//i,
+    /\/suites\/\d+\/artifacts/i,
+    /\/artifacts\/\d+/i,
+    /[?&]X-Amz-Signature=/i,
+    /[?&]X-Amz-Expires=/i,
+    /[?&]X-Goog-Signature=/i,
+    /[?&]Expires=/i,
+    /[?&]token=/i,
+  ];
+
+  function escapeHtml(value) {
+    return String(value == null ? "" : value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function isSafePublicDownloadUrl(rawUrl) {
+    if (!rawUrl || typeof rawUrl !== "string") return false;
+    let parsed;
+    try {
+      parsed = new URL(rawUrl, window.location.origin);
+    } catch (_err) {
+      return false;
+    }
+    const isLocalHost =
+      (window.location.hostname === "127.0.0.1" || window.location.hostname === "localhost") &&
+      (parsed.hostname === "127.0.0.1" || parsed.hostname === "localhost");
+    if (parsed.protocol !== "https:" && !(isLocalHost && parsed.protocol === "http:")) {
+      return false;
+    }
+    const href = parsed.href;
+    for (const pat of EXPIRING_URL_PATTERNS) {
+      if (pat.test(href)) return false;
+    }
+    if (/[?&]sig=/i.test(href) && /[?&]se=/i.test(href)) {
+      return false;
+    }
+    return true;
+  }
+
   function detectPlatform() {
     const ua = (navigator.userAgent || "").toLowerCase();
     const plat = ((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || "").toLowerCase();
@@ -45,6 +89,28 @@
     return null;
   }
 
+  function resolveMacAsset(installers, macArch, mode) {
+    const archKeys = {
+      universal: [`macos_universal_${mode}`, "macos_universal_offline", `macos_${mode}`, "macos_offline"],
+      arm64: [`macos_arm64_${mode}`, "macos_arm64_offline"],
+      x86_64: [`macos_x86_64_${mode}`, "macos_x86_64_offline"],
+    };
+    const candidates = archKeys[macArch] || archKeys.universal;
+    for (const k of candidates) {
+      if (installers[k]) return installers[k];
+    }
+    return null;
+  }
+
+  function availableMacArchs(installers) {
+    const defs = [
+      { id: "universal", label: "Universal 2", keys: ["macos_universal_offline", "macos_universal_smart", "macos_offline", "macos_smart"] },
+      { id: "arm64", label: "Apple Silicon", keys: ["macos_arm64_offline", "macos_arm64_smart"] },
+      { id: "x86_64", label: "Intel x64", keys: ["macos_x86_64_offline", "macos_x86_64_smart"] },
+    ];
+    return defs.filter((d) => d.keys.some((k) => Boolean(installers[k])));
+  }
+
   function renderWidget(el, catalog) {
     const productId = el.getAttribute("data-product") || "jos-daw";
     const product = catalog && catalog.products && catalog.products[productId];
@@ -58,10 +124,8 @@
       currentChannel = Object.keys(channels)[0] || "beta";
     }
     let currentPlatform = detectPlatform();
-    if (currentPlatform === "macos" || currentPlatform === "ipados") {
-      // Keep detected platform selected so user sees honest status, with manual switch to desktop targets
-    }
     let currentMode = currentPlatform === "windows_x86_64" ? "smart" : "offline";
+    let currentMacArch = "universal";
 
     const platforms = [
       { id: "windows_x86_64", label: "Windows (x64)" },
@@ -75,71 +139,100 @@
       const approved = ch.approved_version;
       const installers = ch.installers || {};
       const prevList = ch.previous_approved_versions || [];
+      const macArchs = availableMacArchs(installers);
+      if (macArchs.length && !macArchs.some((a) => a.id === currentMacArch)) {
+        currentMacArch = macArchs[0].id;
+      }
 
-      const modeKey = `${currentPlatform}_${currentMode}`;
-      const altKey = `${currentPlatform}_${currentMode === "smart" ? "offline" : "smart"}`;
-      const asset = installers[modeKey] || installers[altKey] || null;
+      let asset = null;
+      if (currentPlatform === "macos") {
+        asset = resolveMacAsset(installers, currentMacArch, currentMode);
+      } else if (currentPlatform !== "ipados") {
+        const modeKey = `${currentPlatform}_${currentMode}`;
+        const altKey = `${currentPlatform}_${currentMode === "smart" ? "offline" : "smart"}`;
+        asset = installers[modeKey] || installers[altKey] || null;
+      }
+
       const platLabel = (platforms.find((p) => p.id === currentPlatform) || {}).label || currentPlatform;
+      const isPrivateUnsigned = asset && asset.signing_status === "private_test_unsigned";
+      const hasValidUrl = asset && isSafePublicDownloadUrl(asset.url);
 
       let primaryHtml = "";
-      if (currentPlatform === "macos") {
-        primaryHtml = `
-          <a class="jos-dl-btn is-disabled" aria-disabled="true" href="#macos-pending">macOS — Coming Soon</a>
-          <span class="jos-dl-sub">macOS Universal builds are planned after desktop beta validation.</span>
-        `;
-      } else if (currentPlatform === "ipados") {
+      if (currentPlatform === "ipados") {
         primaryHtml = `
           <a class="jos-dl-btn is-disabled" aria-disabled="true" href="#ipados-testflight">iPadOS — TestFlight</a>
           <span class="jos-dl-sub">iPadOS builds are distributed natively via Apple TestFlight.</span>
+        `;
+      } else if (currentPlatform === "macos" && (!approved || !asset || isPrivateUnsigned)) {
+        primaryHtml = `
+          <a class="jos-dl-btn is-disabled" aria-disabled="true" href="#macos-pending">macOS — Coming Soon</a>
+          <span class="jos-dl-sub">Public macOS builds require Developer ID signing, notarization, and final approval.</span>
         `;
       } else if (!approved || !asset) {
         primaryHtml = `
           <a class="jos-dl-btn is-disabled" aria-disabled="true" href="/downloads/">Awaiting Final Release Approval</a>
           <span class="jos-dl-sub">Only validated and explicitly approved builds are published to downloads.jibidyos.com.</span>
         `;
+      } else if (!hasValidUrl) {
+        primaryHtml = `
+          <a class="jos-dl-btn is-disabled" aria-disabled="true" href="#blocked-url">Download URL Rejected (Safety Check)</a>
+          <span class="jos-dl-sub">Public links must use stable HTTPS URLs (expiring CI artifact links are blocked).</span>
+        `;
       } else {
         const sizeTxt = fmtSize(asset.size);
-        const modeTxt = currentMode === "smart" ? "Smart Installer" : "Offline Installer";
+        const modeTxt =
+          currentPlatform === "macos"
+            ? `${(macArchs.find((a) => a.id === currentMacArch) || { label: "macOS" }).label}`
+            : currentMode === "smart"
+              ? "Smart Installer"
+              : "Offline Installer";
+        const minOsTxt = asset.min_os_version ? ` · ${escapeHtml(asset.min_os_version)}` : "";
+        const signTxt = asset.signing_status ? ` · ${escapeHtml(asset.signing_status)}` : "";
         primaryHtml = `
-          <a class="jos-dl-btn" href="${asset.url}" download="${asset.filename}">
-            Download ${product.name} for ${platLabel}
+          <a class="jos-dl-btn" href="${escapeHtml(asset.url)}" download="${escapeHtml(asset.filename)}">
+            Download ${escapeHtml(product.name)} for ${escapeHtml(platLabel)}
           </a>
-          <span class="jos-dl-sub">${modeTxt}${sizeTxt ? " · " + sizeTxt : ""} · v${approved} (${currentChannel})</span>
+          <span class="jos-dl-sub">${escapeHtml(modeTxt)}${sizeTxt ? " · " + escapeHtml(sizeTxt) : ""} · v${escapeHtml(approved)} (${escapeHtml(currentChannel)})${minOsTxt}${signTxt}</span>
         `;
       }
 
       const channelOptions = Object.keys(channels)
-        .map((c) => `<option value="${c}" ${c === currentChannel ? "selected" : ""}>Channel: ${c === "beta" ? "Public Beta" : "Stable"}</option>`)
+        .map((c) => `<option value="${escapeHtml(c)}" ${c === currentChannel ? "selected" : ""}>Channel: ${c === "beta" ? "Public Beta" : escapeHtml(c === "stable" ? "Stable" : c)}</option>`)
         .join("");
 
       const platButtons = platforms
-        .map((p) => `<button type="button" class="jos-dl-pill" data-plat="${p.id}" aria-pressed="${p.id === currentPlatform}">${p.label}</button>`)
+        .map((p) => `<button type="button" class="jos-dl-pill" data-plat="${escapeHtml(p.id)}" aria-pressed="${p.id === currentPlatform}">${escapeHtml(p.label)}</button>`)
         .join("");
 
-      const modeControls =
-        currentPlatform === "windows_x86_64" || currentPlatform === "linux_x86_64"
-          ? `
-            <button type="button" class="jos-dl-pill" data-mode="smart" aria-pressed="${currentMode === "smart"}">Smart Installer</button>
-            <button type="button" class="jos-dl-pill" data-mode="offline" aria-pressed="${currentMode === "offline"}">Offline Installer</button>
-          `
-          : "";
+      let modeControls = "";
+      if (currentPlatform === "windows_x86_64" || currentPlatform === "linux_x86_64") {
+        modeControls = `
+          <button type="button" class="jos-dl-pill" data-mode="smart" aria-pressed="${currentMode === "smart"}">Smart Installer</button>
+          <button type="button" class="jos-dl-pill" data-mode="offline" aria-pressed="${currentMode === "offline"}">Offline Installer</button>
+        `;
+      } else if (currentPlatform === "macos" && approved && macArchs.length > 0 && !isPrivateUnsigned) {
+        modeControls = macArchs
+          .map((a) => `<button type="button" class="jos-dl-pill" data-mac-arch="${escapeHtml(a.id)}" aria-pressed="${a.id === currentMacArch}">${escapeHtml(a.label)}</button>`)
+          .join("");
+      }
 
       let verifyHtml = "";
-      if (approved && asset) {
+      if (approved && asset && hasValidUrl && !isPrivateUnsigned) {
         const prevHtml = prevList.length
           ? `<div class="jos-dl-links"><span>Previous approved versions:</span>${prevList
-              .map((p) => `<a href="${p.manifest_url}">v${p.version} manifest</a>`)
+              .filter((p) => isSafePublicDownloadUrl(p.manifest_url))
+              .map((p) => `<a href="${escapeHtml(p.manifest_url)}">v${escapeHtml(p.version)} manifest</a>`)
               .join("")}</div>`
           : "";
         verifyHtml = `
           <details class="jos-dl-details">
             <summary>Integrity verification, manifest &amp; rollback</summary>
-            <div>File: <strong>${asset.filename}</strong> (${fmtSize(asset.size)})</div>
-            <code class="jos-dl-hash">SHA-256: ${asset.sha256}</code>
+            <div>File: <strong>${escapeHtml(asset.filename)}</strong> (${escapeHtml(fmtSize(asset.size))})</div>
+            <code class="jos-dl-hash">SHA-256: ${escapeHtml(asset.sha256)}</code>
             <div class="jos-dl-links">
-              ${ch.manifest_url ? `<a href="${ch.manifest_url}">Signed Manifest (JSON)</a>` : ""}
-              ${ch.signature_url ? `<a href="${ch.signature_url}">Ed25519 Signature (.sig)</a>` : ""}
-              ${ch.sha256sums_url ? `<a href="${ch.sha256sums_url}">SHA256SUMS.txt</a>` : ""}
+              ${ch.manifest_url && isSafePublicDownloadUrl(ch.manifest_url) ? `<a href="${escapeHtml(ch.manifest_url)}">Signed Manifest (JSON)</a>` : ""}
+              ${ch.signature_url && isSafePublicDownloadUrl(ch.signature_url) ? `<a href="${escapeHtml(ch.signature_url)}">Ed25519 Signature (.sig)</a>` : ""}
+              ${ch.sha256sums_url && isSafePublicDownloadUrl(ch.sha256sums_url) ? `<a href="${escapeHtml(ch.sha256sums_url)}">SHA256SUMS.txt</a>` : ""}
               <a href="/downloads/">All platforms &amp; checksums</a>
             </div>
             ${prevHtml}
@@ -150,8 +243,8 @@
       el.innerHTML = `
         <div class="jos-dl-top">
           <div>
-            <strong>Direct Download · ${product.name}</strong>
-            <div class="jos-dl-meta">${approved ? `Latest approved ${currentChannel}: v${approved}` : `No public ${currentChannel} build promoted yet`}</div>
+            <strong>Direct Download · ${escapeHtml(product.name)}</strong>
+            <div class="jos-dl-meta">${approved ? `Latest approved ${escapeHtml(currentChannel)}: v${escapeHtml(approved)}` : `No public ${escapeHtml(currentChannel)} build promoted yet`}</div>
           </div>
           <div class="jos-dl-controls">
             <select class="jos-dl-select" aria-label="Release channel">${channelOptions}</select>
@@ -175,12 +268,19 @@
           currentPlatform = btn.getAttribute("data-plat");
           if (currentPlatform === "linux_x86_64") currentMode = "offline";
           if (currentPlatform === "windows_x86_64") currentMode = "smart";
+          if (currentPlatform === "macos") currentMode = "offline";
           draw();
         });
       });
       el.querySelectorAll("[data-mode]").forEach((btn) => {
         btn.addEventListener("click", () => {
           currentMode = btn.getAttribute("data-mode");
+          draw();
+        });
+      });
+      el.querySelectorAll("[data-mac-arch]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          currentMacArch = btn.getAttribute("data-mac-arch");
           draw();
         });
       });
@@ -196,6 +296,10 @@
     const catalog = await fetchCatalog(overrideUrl);
     if (!catalog) return;
     widgets.forEach((w) => renderWidget(w, catalog));
+  }
+
+  if (typeof window !== "undefined") {
+    window.__JOS_DOWNLOADS_TEST__ = { isSafePublicDownloadUrl, resolveMacAsset };
   }
 
   if (document.readyState === "loading") {
