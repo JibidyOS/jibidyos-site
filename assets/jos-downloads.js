@@ -165,45 +165,59 @@
       }
 
       let asset = null;
+      let resolvedMode = currentMode;
       if (currentPlatform === "macos") {
         asset = resolveMacAsset(installers, currentMacArch, currentMode);
       } else if (currentPlatform !== "ipados") {
         const modeKey = `${currentPlatform}_${currentMode}`;
-        const altKey = `${currentPlatform}_${currentMode === "smart" ? "offline" : "smart"}`;
-        asset = installers[modeKey] || installers[altKey] || null;
+        const altMode = currentMode === "smart" ? "offline" : "smart";
+        const altKey = `${currentPlatform}_${altMode}`;
+        if (installers[modeKey]) {
+          asset = installers[modeKey];
+          resolvedMode = currentMode;
+        } else if (installers[altKey]) {
+          asset = installers[altKey];
+          resolvedMode = altMode;
+        }
       }
 
       const platLabel = (platforms.find((p) => p.id === currentPlatform) || {}).label || currentPlatform;
       const macMissingNotarization = currentPlatform === "macos" && asset && !isNotarizedMacAsset(asset);
       const hasValidUrl = asset && isSafePublicDownloadUrl(asset.url);
+      const hasValidSha256 = Boolean(asset && typeof asset.sha256 === "string" && /^[0-9a-f]{64}$/i.test(asset.sha256.trim()));
 
       let primaryHtml = "";
       if (currentPlatform === "ipados") {
         primaryHtml = `
-          <a class="jos-dl-btn is-disabled" aria-disabled="true" href="#ipados-testflight">iPadOS — TestFlight</a>
+          <a class="jos-dl-btn is-disabled" aria-disabled="true" tabindex="-1" href="#ipados-testflight">iPadOS — TestFlight</a>
           <span class="jos-dl-sub">iPadOS builds are distributed natively via Apple TestFlight.</span>
         `;
       } else if (currentPlatform === "macos" && (!approved || !asset || macMissingNotarization)) {
         primaryHtml = `
-          <a class="jos-dl-btn is-disabled" aria-disabled="true" href="#macos-pending">macOS — Coming Soon</a>
+          <a class="jos-dl-btn is-disabled" aria-disabled="true" tabindex="-1" href="#macos-pending">macOS — Coming Soon</a>
           <span class="jos-dl-sub">Public macOS builds require Developer ID signing, notarization, and final approval.</span>
         `;
       } else if (!approved || !asset) {
         primaryHtml = `
-          <a class="jos-dl-btn is-disabled" aria-disabled="true" href="/downloads/">Awaiting Final Release Approval</a>
+          <a class="jos-dl-btn is-disabled" aria-disabled="true" tabindex="-1" href="/downloads/">Awaiting Final Release Approval</a>
           <span class="jos-dl-sub">Only validated and explicitly approved builds are published to downloads.jibidyos.com.</span>
         `;
       } else if (!hasValidUrl) {
         primaryHtml = `
-          <a class="jos-dl-btn is-disabled" aria-disabled="true" href="#blocked-url">Download URL Rejected (Safety Check)</a>
+          <a class="jos-dl-btn is-disabled" aria-disabled="true" tabindex="-1" href="#blocked-url">Download URL Rejected (Safety Check)</a>
           <span class="jos-dl-sub">Public links must use stable HTTPS URLs (expiring CI artifact links are blocked).</span>
+        `;
+      } else if (!hasValidSha256) {
+        primaryHtml = `
+          <a class="jos-dl-btn is-disabled" aria-disabled="true" tabindex="-1" href="#invalid-hash">Integrity Checksum Invalid (Blocked)</a>
+          <span class="jos-dl-sub">Release asset metadata is missing a valid 64-character SHA-256 digest.</span>
         `;
       } else {
         const sizeTxt = fmtSize(asset.size);
         const modeTxt =
           currentPlatform === "macos"
             ? `${(macArchs.find((a) => a.id === currentMacArch) || { label: "macOS" }).label}`
-            : currentMode === "smart"
+            : resolvedMode === "smart"
               ? "Smart Installer"
               : "Offline Installer";
         const minOsTxt = asset.min_os_version ? ` · ${escapeHtml(asset.min_os_version)}` : "";
@@ -237,7 +251,7 @@
       }
 
       let verifyHtml = "";
-      if (approved && asset && hasValidUrl && !macMissingNotarization) {
+      if (approved && asset && hasValidUrl && hasValidSha256 && !macMissingNotarization) {
         const prevHtml = prevList.length
           ? `<div class="jos-dl-links"><span>Previous approved versions:</span>${prevList
               .filter((p) => isSafePublicDownloadUrl(p.manifest_url))
