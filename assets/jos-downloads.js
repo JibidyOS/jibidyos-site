@@ -62,6 +62,45 @@
     return low.includes("developer id") && low.includes("notarized");
   }
 
+  function detectArch(platformId) {
+    const ua = (navigator.userAgent || "").toLowerCase();
+    const archHint = (
+      (navigator.userAgentData && (navigator.userAgentData.architecture || "")) || ""
+    ).toLowerCase();
+    if (platformId === "macos") {
+      if (archHint.includes("arm")) return "arm64";
+      if (archHint.includes("x86")) return "x86_64";
+      return "universal";
+    }
+    if (archHint.includes("arm") || ua.includes("aarch64") || ua.includes("arm64")) {
+      return "arm64";
+    }
+    return "x86_64";
+  }
+
+  const COMPAT_REQUIREMENTS = {
+    windows_x86_64: "Windows 10 / 11 (64-bit x86_64), WASAPI audio; no separate runtime install needed.",
+    linux_x86_64: "Ubuntu 24.04+ / Debian / Fedora-family (64-bit x86_64, glibc 2.39+), PipeWire or ALSA, GTK 3 + PyGObject.",
+    macos: "macOS 13 Ventura or newer (Apple Silicon & Intel Universal 2 once Developer ID notarized).",
+    ipados: "iPadOS (Apple Silicon iPad) via Apple TestFlight — currently in development.",
+  };
+
+  function installInstructionsHtml(platformId, mode, filename) {
+    const fn = escapeHtml(filename || "installer");
+    if (platformId === "linux_x86_64") {
+      return mode === "smart"
+        ? `<code>chmod +x ${fn} &amp;&amp; ./${fn}</code> (verifies Ed25519 manifest &amp; downloads components to <code>~/.local/opt/jos-daw</code>)`
+        : `<code>chmod +x ${fn} &amp;&amp; ./${fn}</code> (offline per-user install into <code>~/.local/opt/jos-daw</code> &amp; <code>~/.vst3</code>; no root required)`;
+    }
+    if (platformId === "windows_x86_64") {
+      return `Run <code>${fn}</code> (per-user install into <code>%LOCALAPPDATA%\\JOS DAW</code> with SHA-256 verification and uninstall entry).`;
+    }
+    if (platformId === "macos") {
+      return `Open <code>${fn}</code> and drag <strong>JOS DAW.app</strong> to Applications (requires Developer ID notarization for public builds).`;
+    }
+    return "Distributed via Apple TestFlight once physical-device milestone completes.";
+  }
+
   function detectPlatform() {
     const ua = (navigator.userAgent || "").toLowerCase();
     const plat = ((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || "").toLowerCase();
@@ -145,7 +184,8 @@
     }
     let currentPlatform = detectPlatform();
     let currentMode = currentPlatform === "windows_x86_64" ? "smart" : "offline";
-    let currentMacArch = "universal";
+    let currentMacArch = detectArch("macos");
+    const detectedArch = detectArch(currentPlatform);
 
     const platforms = [
       { id: "windows_x86_64", label: "Windows (x64)" },
@@ -251,17 +291,25 @@
       }
 
       let verifyHtml = "";
+      const compatText = COMPAT_REQUIREMENTS[currentPlatform] || "";
+      const releaseNotesHtml = ch.release_notes
+        ? `<div class="jos-dl-notes"><strong>Release notes:</strong> ${escapeHtml(ch.release_notes)}</div>`
+        : "";
+      const prevHtml = prevList.length
+        ? `<div class="jos-dl-links"><span>Rollback / previous approved versions:</span>${prevList
+            .filter((p) => isSafePublicDownloadUrl(p.manifest_url))
+            .map((p) => `<a href="${escapeHtml(p.manifest_url)}">v${escapeHtml(p.version)} manifest</a>`)
+            .join("")}</div>`
+        : "";
+
       if (approved && asset && hasValidUrl && hasValidSha256 && !macMissingNotarization) {
-        const prevHtml = prevList.length
-          ? `<div class="jos-dl-links"><span>Previous approved versions:</span>${prevList
-              .filter((p) => isSafePublicDownloadUrl(p.manifest_url))
-              .map((p) => `<a href="${escapeHtml(p.manifest_url)}">v${escapeHtml(p.version)} manifest</a>`)
-              .join("")}</div>`
-          : "";
+        const installText = installInstructionsHtml(currentPlatform, resolvedMode, asset.filename);
         verifyHtml = `
           <details class="jos-dl-details">
-            <summary>Integrity verification, manifest &amp; rollback</summary>
+            <summary>Integrity verification, install instructions, manifest &amp; rollback</summary>
             <div>File: <strong>${escapeHtml(asset.filename)}</strong> (${escapeHtml(fmtSize(asset.size))})</div>
+            <div>Compatibility: ${escapeHtml(compatText)}</div>
+            <div>Install: ${installText}</div>
             <code class="jos-dl-hash">SHA-256: ${escapeHtml(asset.sha256)}</code>
             <div class="jos-dl-links">
               ${ch.manifest_url && isSafePublicDownloadUrl(ch.manifest_url) ? `<a href="${escapeHtml(ch.manifest_url)}">Signed Manifest (JSON)</a>` : ""}
@@ -272,13 +320,21 @@
             ${prevHtml}
           </details>
         `;
+      } else {
+        verifyHtml = `
+          <div class="jos-dl-details">
+            ${releaseNotesHtml}
+            ${compatText ? `<div><strong>Compatibility (${escapeHtml(platLabel)}):</strong> ${escapeHtml(compatText)}</div>` : ""}
+            ${prevHtml}
+          </div>
+        `;
       }
 
       el.innerHTML = `
         <div class="jos-dl-top">
           <div>
             <strong>Direct Download · ${escapeHtml(product.name)}</strong>
-            <div class="jos-dl-meta">${approved ? `Latest approved ${escapeHtml(currentChannel)}: v${escapeHtml(approved)}` : `No public ${escapeHtml(currentChannel)} build promoted yet`}</div>
+            <div class="jos-dl-meta">${approved ? `Latest approved ${escapeHtml(currentChannel)}: v${escapeHtml(approved)}` : `No public ${escapeHtml(currentChannel)} build promoted yet`} · Detected arch: ${escapeHtml(detectedArch)}</div>
           </div>
           <div class="jos-dl-controls">
             <select class="jos-dl-select" aria-label="Release channel">${channelOptions}</select>

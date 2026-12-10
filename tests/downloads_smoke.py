@@ -293,6 +293,10 @@ def main() -> int:
 
             hash_txt = evaluate("document.querySelector('.jos-dl-hash').textContent")
             assert "b" * 64 in hash_txt, hash_txt
+            details_txt = evaluate("document.querySelector('.jos-dl-details').textContent")
+            assert "Windows 10 / 11" in details_txt and "Install:" in details_txt, details_txt
+            meta_txt = evaluate("document.querySelector('.jos-dl-meta').textContent")
+            assert "Detected arch:" in meta_txt, meta_txt
 
             # Switch to macOS: Universal 2 and Apple Silicon succeed; expiring CI URL for x86_64 fails closed!
             evaluate("document.querySelector('[data-plat=\"macos\"]').click()")

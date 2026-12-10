@@ -56,3 +56,52 @@ https://downloads.jibidyos.com/
 1. Point `approved_version` in `downloads/catalog.json` back to an entry from `previous_approved_versions` (or set `approved_version: null` to halt downloads immediately).
 2. Deploy `downloads/catalog.json` with short cache TTL (`Cache-Control: max-age=60`).
 3. Keep older `<version>/` directories intact on object storage so existing Smart Installers and pinned manifests continue resolving cleanly.
+
+## 6. Owner DNS, TLS, Reverse-Proxy & Artifact Retention Specification (`downloads.jibidyos.com`)
+> **Do not modify production DNS without owner authorization.** Current verified DNS state (`2026-12-10`): `jibidyos.com` resolves on GitHub Pages (`A` / `CNAME`), while `downloads.jibidyos.com` returns `NXDOMAIN`.
+
+### A. Exact DNS Records Required
+- **Option 1 — Managed Object Storage / CDN (Recommended — Cloudflare R2, S3+CloudFront, or Bunny/Fastly)**:
+  ```text
+  Type: CNAME
+  Name: downloads.jibidyos.com
+  Target: <cdn-or-r2-custom-domain-endpoint>
+  TTL: 300
+  ```
+- **Option 2 — Direct VPS / Origin Host (if serving static artifacts from an authorized origin IP)**:
+  ```text
+  Type: A (and AAAA if IPv6 enabled)
+  Name: downloads.jibidyos.com
+  Value: <authorized-origin-ipv4>
+  TTL: 300
+  ```
+
+### B. TLS & Reverse-Proxy Configuration (Caddy Example for Origin)
+```caddyfile
+downloads.jibidyos.com {
+    root * /srv/jos-downloads
+    file_server
+    encode zstd gzip
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        X-Content-Type-Options "nosniff"
+        Access-Control-Allow-Origin "https://jibidyos.com"
+        Access-Control-Allow-Methods "GET, HEAD, OPTIONS"
+    }
+    @catalog path /catalog.json */manifest.json */manifest.json.sig */SHA256SUMS.txt
+    header @catalog Cache-Control "public, max-age=60, must-revalidate"
+    @immutable path /jos-daw/*
+    header @immutable Cache-Control "public, max-age=31536000, immutable"
+}
+```
+- **Bandwidth & Storage Sizing**: Each release across Linux + Windows + macOS is ~180–350 MB total. Keeping 5 latest `beta` versions + all `stable` + `previous_approved_versions` requires < 5 GB storage.
+- **Retention Policy**:
+  - **Staged RCs (`rc/<version>/`)**: Retain latest 3 RCs; prune unpromoted RCs older than 14 days. Never expose under `catalog.json`.
+  - **Promoted `beta` & `stable`**: Retain all versions referenced by `approved_version` or `previous_approved_versions` indefinitely so rollback and Smart Installer resume never break.
+
+### C. Post-Provisioning Validation Commands
+```bash
+dig +short downloads.jibidyos.com A CNAME
+curl -fsSIL https://downloads.jibidyos.com/catalog.json
+curl -fsSL https://downloads.jibidyos.com/catalog.json | python3 -m json.tool
+```
