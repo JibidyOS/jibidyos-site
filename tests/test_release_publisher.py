@@ -37,6 +37,8 @@ def _gen_ed25519_pems() -> tuple[bytes, bytes]:
         "https://api.github.com/repos/org/repo/actions/artifacts/999/zip",
         "https://bucket.s3.amazonaws.com/app.exe?X-Amz-Signature=deadbeef&X-Amz-Expires=3600",
         "https://storage.blob.core.windows.net/rel/app.dmg?se=2026-12-11&sig=abcd",
+        "https://storage.blob.core.windows.net/rel/app.dmg?sv=2022-11-02&sig=abcd",
+        "https://cdn.example.com/app.run?Policy=eyJ&Signature=abc",
         "javascript:alert(1)",
         "",
     ],
@@ -137,6 +139,24 @@ def test_blocks_unsigned_macos_from_public_promotion(tmp_path: Path) -> None:
                 }
             ],
             allow_private_test_assets=False,
+        )
+
+    # allow_private_test_assets=True is forbidden on public channels ('beta'/'stable')
+    with pytest.raises(rp.ReleaseValidationError, match="restricted to channel='rc'"):
+        rp.build_release_bundle(
+            product_id="jos-daw",
+            product_name="JOS DAW",
+            channel="beta",
+            version="0.1.0-beta.2",
+            base_url="https://downloads.jibidyos.com",
+            assets=[
+                {
+                    "platform_key": "macos_arm64_offline",
+                    "file_path": str(dmg),
+                    "signing_status": "ad-hoc",
+                }
+            ],
+            allow_private_test_assets=True,
         )
 
     # Allowed for private RC staging only, still blocked from public catalog promotion

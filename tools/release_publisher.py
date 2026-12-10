@@ -33,6 +33,8 @@ EXPIRING_URL_PATTERNS = (
     re.compile(r"[?&]X-Amz-Signature=", re.I),
     re.compile(r"[?&]X-Amz-Expires=", re.I),
     re.compile(r"[?&]X-Goog-Signature=", re.I),
+    re.compile(r"[?&]Policy=", re.I),
+    re.compile(r"[?&]Signature=", re.I),
     re.compile(r"[?&]Expires=", re.I),
     re.compile(r"[?&]token=", re.I),
 )
@@ -48,7 +50,7 @@ ALLOWED_PLATFORMS = {
     "macos_offline",
 }
 
-BLOCKED_PUBLIC_SIGNING_STATES = {"private_test_unsigned", "unsigned"}
+BLOCKED_PUBLIC_SIGNING_STATES = {"private_test_unsigned", "unsigned", "ad-hoc", "adhoc", "self-signed"}
 
 
 class ReleaseValidationError(ValueError):
@@ -65,7 +67,7 @@ def validate_public_url(url: str) -> str:
     for pat in EXPIRING_URL_PATTERNS:
         if pat.search(url):
             raise ReleaseValidationError(f"Expiring CI or presigned URL forbidden for public distribution: {url!r}")
-    if re.search(r"[?&]sig=", url, re.I) and re.search(r"[?&]se=", url, re.I):
+    if re.search(r"[?&]sig=", url, re.I) and re.search(r"[?&](?:se|sv)=", url, re.I):
         raise ReleaseValidationError(f"Expiring SAS URL forbidden for public distribution: {url!r}")
     return url.strip()
 
@@ -105,22 +107,25 @@ def audit_archive_safety(archive_path: Path) -> None:
                 unix_mode = (info.external_attr >> 16) & 0o170000
                 if unix_mode == 0o120000:
                     target = zf.read(info).decode("utf-8", errors="replace")
-                    if target.startswith("/") or ".." in target.replace("\\", "/").split("/"):
+                    if _is_unsafe_archive_member_name(target):
                         raise ReleaseValidationError(
                             f"Escaping symlink {info.filename!r} -> {target!r} in {archive_path.name}"
                         )
-    elif name_lower.endswith((".tar.gz", ".tgz", ".tar.xz", ".txz", ".tar.zst", ".tar.bz2", ".tar")):
-        mode = "r:*"
-        with tarfile.open(archive_path, mode) as tf:
-            for member in tf.getmembers():
-                if _is_unsafe_archive_member_name(member.name):
-                    raise ReleaseValidationError(f"Unsafe tar entry {member.name!r} in {archive_path.name}")
-                if member.issym() or member.islnk():
-                    link = member.linkname.replace("\\", "/")
-                    if link.startswith("/") or ".." in link.split("/"):
-                        raise ReleaseValidationError(
-                            f"Escaping link {member.name!r} -> {member.linkname!r} in {archive_path.name}"
-                        )
+    elif name_lower.endswith((".tar.gz", ".tgz", ".tar.xz", ".txz", ".tar.bz2", ".tar")):
+        try:
+            with tarfile.open(archive_path, "r:*") as tf:
+                for member in tf.getmembers():
+                    if _is_unsafe_archive_member_name(member.name):
+                        raise ReleaseValidationError(f"Unsafe tar entry {member.name!r} in {archive_path.name}")
+                    if member.issym() or member.islnk():
+                        if _is_unsafe_archive_member_name(member.linkname):
+                            raise ReleaseValidationError(
+                                f"Escaping link {member.name!r} -> {member.linkname!r} in {archive_path.name}"
+                            )
+        except tarfile.TarError as exc:
+            raise ReleaseValidationError(f"Invalid or unsupported tar archive {archive_path.name}: {exc}") from exc
+    elif name_lower.endswith((".tar.zst", ".tzst")):
+        raise ReleaseValidationError(f"Unsupported .tar.zst archive without zstd verifier: {archive_path.name}")
 
 
 def canonical_manifest_bytes(manifest: dict[str, Any]) -> bytes:
@@ -167,6 +172,8 @@ def build_release_bundle(
     base = validate_public_url(base_url).rstrip("/")
     if channel not in ("beta", "stable", "rc"):
         raise ReleaseValidationError(f"Unsupported channel: {channel!r}")
+    if allow_private_test_assets and channel != "rc":
+        raise ReleaseValidationError("allow_private_test_assets=True is restricted to channel='rc'")
     if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9.]+)?", version):
         raise ReleaseValidationError(f"Invalid semantic version: {version!r}")
 
@@ -187,8 +194,8 @@ def build_release_bundle(
         audit_archive_safety(file_path)
         digest, size = sha256_file(file_path)
 
-        signing_status = spec.get("signing_status", "Ed25519 Signed Manifest + SHA-256")
-        if not allow_private_test_assets and signing_status in BLOCKED_PUBLIC_SIGNING_STATES:
+        signing_status = str(spec.get("signing_status", "Ed25519 Signed Manifest + SHA-256")).strip()
+        if not allow_private_test_assets and signing_status.lower() in BLOCKED_PUBLIC_SIGNING_STATES:
             raise ReleaseValidationError(
                 f"Asset {file_path.name} has signing_status={signing_status!r} and cannot be promoted publicly"
             )
@@ -247,10 +254,15 @@ def update_catalog(
     if channel == "rc":
         raise ReleaseValidationError("RC builds cannot be promoted directly to public catalog channels")
 
-    for entry in manifest["installers"].values():
+    for pkey, entry in manifest["installers"].items():
         validate_public_url(entry["url"])
-        if entry.get("signing_status") in BLOCKED_PUBLIC_SIGNING_STATES:
-            raise ReleaseValidationError("Cannot promote unsigned private test build to public catalog")
+        status_str = str(entry.get("signing_status", "")).strip().lower()
+        if not status_str or status_str in BLOCKED_PUBLIC_SIGNING_STATES:
+            raise ReleaseValidationError(f"Cannot promote unapproved/unsigned build ({pkey}: {status_str!r}) to public catalog")
+        if pkey.startswith("macos_") and ("developer id" not in status_str or "notarized" not in status_str):
+            raise ReleaseValidationError(
+                f"Cannot promote macOS build without Developer ID + notarization ({pkey}: {status_str!r})"
+            )
 
     data = json.loads(catalog_path.read_text(encoding="utf-8"))
     prod = data["products"][manifest["product_id"]]

@@ -12,6 +12,8 @@
     /[?&]X-Amz-Signature=/i,
     /[?&]X-Amz-Expires=/i,
     /[?&]X-Goog-Signature=/i,
+    /[?&]Policy=/i,
+    /[?&]Signature=/i,
     /[?&]Expires=/i,
     /[?&]token=/i,
   ];
@@ -27,26 +29,37 @@
 
   function isSafePublicDownloadUrl(rawUrl) {
     if (!rawUrl || typeof rawUrl !== "string") return false;
+    const trimmed = rawUrl.trim();
+    const isLocalPage =
+      window.location.hostname === "127.0.0.1" || window.location.hostname === "localhost";
+    if (!/^https:\/\//i.test(trimmed) && !(isLocalPage && /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//i.test(trimmed))) {
+      return false;
+    }
     let parsed;
     try {
-      parsed = new URL(rawUrl, window.location.origin);
+      parsed = new URL(trimmed);
     } catch (_err) {
       return false;
     }
-    const isLocalHost =
-      (window.location.hostname === "127.0.0.1" || window.location.hostname === "localhost") &&
-      (parsed.hostname === "127.0.0.1" || parsed.hostname === "localhost");
-    if (parsed.protocol !== "https:" && !(isLocalHost && parsed.protocol === "http:")) {
+    const isLocalTarget =
+      isLocalPage && (parsed.hostname === "127.0.0.1" || parsed.hostname === "localhost");
+    if (parsed.protocol !== "https:" && !(isLocalTarget && parsed.protocol === "http:")) {
       return false;
     }
     const href = parsed.href;
     for (const pat of EXPIRING_URL_PATTERNS) {
       if (pat.test(href)) return false;
     }
-    if (/[?&]sig=/i.test(href) && /[?&]se=/i.test(href)) {
+    if (/[?&]sig=/i.test(href) && (/[?&]se=/i.test(href) || /[?&]sv=/i.test(href))) {
       return false;
     }
     return true;
+  }
+
+  function isNotarizedMacAsset(asset) {
+    if (!asset || typeof asset.signing_status !== "string") return false;
+    const low = asset.signing_status.toLowerCase();
+    return low.includes("developer id") && low.includes("notarized");
   }
 
   function detectPlatform() {
@@ -77,13 +90,20 @@
   async function fetchCatalog(overrideUrl) {
     const urls = overrideUrl ? [overrideUrl] : DEFAULT_CATALOG_URLS;
     for (const url of urls) {
+      const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), 1500) : null;
       try {
-        const resp = await fetch(url, { cache: "no-store" });
+        const resp = await fetch(url, {
+          cache: "no-store",
+          signal: ctrl ? ctrl.signal : undefined,
+        });
         if (resp.ok) {
           return await resp.json();
         }
       } catch (_err) {
         // try next fallback
+      } finally {
+        if (timer) clearTimeout(timer);
       }
     }
     return null;
@@ -154,7 +174,7 @@
       }
 
       const platLabel = (platforms.find((p) => p.id === currentPlatform) || {}).label || currentPlatform;
-      const isPrivateUnsigned = asset && asset.signing_status === "private_test_unsigned";
+      const macMissingNotarization = currentPlatform === "macos" && asset && !isNotarizedMacAsset(asset);
       const hasValidUrl = asset && isSafePublicDownloadUrl(asset.url);
 
       let primaryHtml = "";
@@ -163,7 +183,7 @@
           <a class="jos-dl-btn is-disabled" aria-disabled="true" href="#ipados-testflight">iPadOS — TestFlight</a>
           <span class="jos-dl-sub">iPadOS builds are distributed natively via Apple TestFlight.</span>
         `;
-      } else if (currentPlatform === "macos" && (!approved || !asset || isPrivateUnsigned)) {
+      } else if (currentPlatform === "macos" && (!approved || !asset || macMissingNotarization)) {
         primaryHtml = `
           <a class="jos-dl-btn is-disabled" aria-disabled="true" href="#macos-pending">macOS — Coming Soon</a>
           <span class="jos-dl-sub">Public macOS builds require Developer ID signing, notarization, and final approval.</span>
@@ -210,14 +230,14 @@
           <button type="button" class="jos-dl-pill" data-mode="smart" aria-pressed="${currentMode === "smart"}">Smart Installer</button>
           <button type="button" class="jos-dl-pill" data-mode="offline" aria-pressed="${currentMode === "offline"}">Offline Installer</button>
         `;
-      } else if (currentPlatform === "macos" && approved && macArchs.length > 0 && !isPrivateUnsigned) {
+      } else if (currentPlatform === "macos" && approved && macArchs.length > 0) {
         modeControls = macArchs
           .map((a) => `<button type="button" class="jos-dl-pill" data-mac-arch="${escapeHtml(a.id)}" aria-pressed="${a.id === currentMacArch}">${escapeHtml(a.label)}</button>`)
           .join("");
       }
 
       let verifyHtml = "";
-      if (approved && asset && hasValidUrl && !isPrivateUnsigned) {
+      if (approved && asset && hasValidUrl && !macMissingNotarization) {
         const prevHtml = prevList.length
           ? `<div class="jos-dl-links"><span>Previous approved versions:</span>${prevList
               .filter((p) => isSafePublicDownloadUrl(p.manifest_url))
@@ -299,7 +319,7 @@
   }
 
   if (typeof window !== "undefined") {
-    window.__JOS_DOWNLOADS_TEST__ = { isSafePublicDownloadUrl, resolveMacAsset };
+    window.__JOS_DOWNLOADS_TEST__ = { isSafePublicDownloadUrl, isNotarizedMacAsset, resolveMacAsset };
   }
 
   if (document.readyState === "loading") {

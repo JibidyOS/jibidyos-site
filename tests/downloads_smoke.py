@@ -159,10 +159,13 @@ def _open_page(chrome: str, port: int, profile: str, route: str):
     assert target, "No Chromium page target"
     ws = _StdlibWS(target["webSocketDebuggerUrl"], timeout=10)
     cmd, evaluate = cdp_client(ws)
-    for _ in range(40):
+    ready = False
+    for _ in range(100):
         if evaluate("!!document.querySelector('.jos-dl-btn')"):
+            ready = True
             break
         time.sleep(0.1)
+    assert ready, "Widget did not render .jos-dl-btn in time"
     return proc, ws, cmd, evaluate
 
 
@@ -248,6 +251,15 @@ def main() -> int:
                                     "url": "https://github.com/JibidyOperatingSystem/jibidy-os/actions/runs/999/artifacts/123",
                                     "size": 54000000,
                                     "sha256": "0" * 64,
+                                    "min_os_version": "macOS 12.0+",
+                                    "signing_status": "Developer ID Signed & Notarized",
+                                },
+                                "macos_offline": {
+                                    "filename": "jos-daw-0.1.0-beta.2-macos-adhoc.dmg",
+                                    "url": "https://downloads.jibidyos.com/jos-daw/beta/0.1.0-beta.2/jos-daw-0.1.0-beta.2-macos-adhoc.dmg",
+                                    "size": 50000000,
+                                    "sha256": "1" * 64,
+                                    "signing_status": "ad-hoc",
                                 },
                             },
                             "previous_approved_versions": [
@@ -295,10 +307,15 @@ def main() -> int:
             blocked_classes = evaluate("document.querySelector('.jos-dl-btn').className")
             assert "is-disabled" in blocked_classes, f"Expiring CI URL was not blocked: {blocked_classes}"
 
-            # Check helper guard directly for non-HTTPS and SAS tokens
+            # Check helper guard directly for non-HTTPS, relative URLs, and SAS/CloudFront tokens
             assert evaluate("window.__JOS_DOWNLOADS_TEST__.isSafePublicDownloadUrl('http://evil.example/a.exe')") is False
+            assert evaluate("window.__JOS_DOWNLOADS_TEST__.isSafePublicDownloadUrl('/relative/path.exe')") is False
+            assert evaluate("window.__JOS_DOWNLOADS_TEST__.isSafePublicDownloadUrl('//evil.example/a.exe')") is False
             assert evaluate("window.__JOS_DOWNLOADS_TEST__.isSafePublicDownloadUrl('https://cdn.example/a.exe?X-Amz-Signature=abc')") is False
+            assert evaluate("window.__JOS_DOWNLOADS_TEST__.isSafePublicDownloadUrl('https://cdn.example/a.exe?Policy=abc&Signature=xyz')") is False
             assert evaluate("window.__JOS_DOWNLOADS_TEST__.isSafePublicDownloadUrl('https://downloads.jibidyos.com/jos-daw/beta/0.1.0/app.run')") is True
+            assert evaluate("window.__JOS_DOWNLOADS_TEST__.isNotarizedMacAsset({signing_status: 'ad-hoc'})") is False
+            assert evaluate("window.__JOS_DOWNLOADS_TEST__.isNotarizedMacAsset({signing_status: 'Developer ID Signed & Notarized'})") is True
 
             print(
                 "jibidyos.com downloads smoke test PASSED:",
