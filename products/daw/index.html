@@ -1,30 +1,780 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Download JOS DAW Beta 0.1.0-beta.5 (Linux x86-64). A native music workstation with JOS Synth, precision automation, Serum 2 hosting, Track Tuner, Clipping &amp; Distortion Diagnoser, built-in AI Assistant &amp; MCP, low-latency multi-track recording, and mobile capture — zero third-party presets bundled."><title>JOS DAW | Jibidy OS</title><link rel="canonical" href="https://jibidyos.com/products/daw/"><link rel="stylesheet" href="/assets/design.css"><link rel="stylesheet" href="/assets/product-detail.css?v=2"><style>.detail-copy h3{font-size:clamp(19px,2.2vw,23px);margin:28px 0 12px;letter-spacing:-.02em}.daw-status{display:block;font-size:12px;font-weight:500;color:var(--muted);letter-spacing:0;margin-top:4px}.detail-copy h3 .daw-status{display:inline-block;margin-left:8px;vertical-align:middle}.detail-copy .detail-availability:first-of-type{margin-top:28px}.daw-actions{display:flex;flex-wrap:wrap;gap:12px;margin:20px 0 10px}.daw-btn{display:inline-flex;align-items:center;gap:8px;padding:12px 20px;border-radius:10px;font-weight:600;text-decoration:none;border:1px solid var(--border,rgba(127,127,127,.28));transition:transform .12s ease,opacity .12s ease}.daw-btn:hover{transform:translateY(-1px);opacity:.94}.daw-btn-primary{background:var(--accent,#6c5ce7);color:#fff;border-color:transparent}.daw-note{font-size:13px;color:var(--muted);margin:0 0 18px}</style></head><body><a class="skip" href="#main">Skip to content</a><header class="header"><div class="wrap nav"><a class="brand" href="/" aria-label="Jibidy OS home"><span class="logo" aria-hidden="true"></span>JibidyOS</a><nav aria-label="Primary navigation"><a href="/projects/">Projects</a><a href="/services/">Services</a><a href="/about/">About</a><a href="/support/">Support</a><a href="/contact/">Contact</a></nav><div class="theme" role="group" aria-label="Colour theme"><input type="radio" name="theme" id="light" value="light"><label for="light">Light</label><input type="radio" name="theme" id="dark" value="dark"><label for="dark">Dark</label><input type="radio" name="theme" id="auto" value="auto" checked><label for="auto">Auto</label></div></div></header><main id="main"><article class="wrap page product-detail"><a class="detail-back" href="/projects/#jos-daw">← All products</a><p class="kicker">Public Beta · 0.1.0-beta.5</p><h1>JOS DAW</h1><p class="detail-subtitle">Music production with advanced sound design and precision automation</p><div class="daw-actions"><a class="daw-btn daw-btn-primary" href="https://github.com/JibidyOS/jibidyos-site/releases/download/jos-daw-beta-20261223/jos-daw-0.1.0-beta.5-linux-x86_64.run">Download Beta for Linux x86-64</a><a class="daw-btn" href="/get/jos-daw/">Install &amp; Update Guide</a><a class="daw-btn" href="https://github.com/JibidyOS/jibidyos-site/releases/download/jos-daw-beta-20261223/jos-daw-beta-manual.pdf">User Manual (PDF)</a></div><p class="daw-note">No administrator password required · Works on Ubuntu 24.04+, Arch/CachyOS, Fedora, and Bazzite (GLIBC 2.38+) · Ships without third-party presets.</p><div class="update-detail"><a class="update-button" href="mailto:updates@jibidyos.com?subject=JOS%20email%20updates%20%7C%20JOS%20DAW%20release%20and%20product%20updates&amp;body=I%20would%20like%20to%20receive%20JOS%20DAW%20release%20and%20product%20updates%20by%20email%20at%20the%20address%20I%20am%20sending%20from.%20Please%20confirm%20my%20subscription%20request.%20I%20understand%20I%20can%20unsubscribe%20at%20any%20time." aria-label="Request email updates for JOS DAW"><span aria-hidden="true">✉</span> Subscribe to updates</a><p class="update-note">Opens an email request; send it to request subscription.</p></div><figure class="detail-art"><img src="/assets/thumbnails/daw-studio-v2.webp" alt="Conceptual JOS DAW studio interface" width="1672" height="941" decoding="async"><figcaption>Conceptual product artwork</figcaption></figure><div class="detail-copy">
-<p class="lead">A music production environment built around the freedom to shape sound.</p>
-<p>JOS DAW combines track-based composition with detailed sound design and precision automation. Shape complex musical ideas directly from the full arrangement down to an individual note, without forcing every project into a pattern-based workflow.</p>
-<div class="detail-availability"><h2>Current beta status</h2><p><strong>24 December 2026 · Beta 0.1.0-beta.5 (Linux x86-64).</strong> The self-contained Linux installer is available directly from this page (<code>151.2 MB</code>). Already running an earlier beta (<code>beta.1</code>–<code>beta.4</code>)? Download and run the new installer — it upgrades in place, preserves your projects, settings, <code>JOS Synth Library/</code> (including <code>Packages/</code>, <code>Hardware Samples/</code>, original <code>.SerumPreset</code>/<code>.fxp</code> files, custom presets, and layout metadata), portable <code>data/</code>/<code>presets/</code> folders, and replaces obsolete menu entries — the installer never deletes user presets. Earlier-beta presets may need reimporting; back up the library first if you choose to clean it manually. See the <a href="/get/jos-daw/">Install &amp; Update Guide</a> for commands and SHA-256 verification.</p><p>This beta ships cleanly <strong>without any presets or third-party files</strong>. Use JOS Synth out of the box or import your own audio, MIDI, VST3 plug-ins, or a compatible JOS portable preset package (no Serum required: open JOS Synth → <strong>Import Serum… → Import Preset Package (ZIP)…</strong> without unzipping).</p></div>
-<h2>What’s in 0.1.0-beta.5</h2>
-<h3>Core workstation</h3>
-<dl class="detail-features">
-<div><dt>Arrangement, clip editor &amp; piano roll</dt><dd>Track-based MIDI and audio editing, time stretching, formant preservation, tempo sync, reverse, looping, normalization, transient slicing, warp markers, fade curves, slip editing, track grouping and filtering, tempo and time-signature maps, and standard MIDI/audio import.</dd></div>
-<div><dt>JOS Synth &amp; integrated Sample Editor</dt><dd>Five-tab built-in synthesizer (<code>OSC</code>, <code>FX</code>, <code>MATRIX</code>, <code>ARP</code>, <code>GLOBAL</code>) with wavetable, sample, multisample, granular, and spectral oscillators, 3D/2D wavetable view, smooth/stepped frame interpolation, 16 external modulation slots, master <code>MAIN</code> output knob, and the integrated <strong>Sample &amp; Slicer</strong> plus <strong>Freeze &amp; Morph</strong> creative processor window (with Play All Keys, transient auto-slicing, and V1–V4 harmonizer).</dd></div>
-<div><dt>Track Tuner &amp; per-key fine-tuning</dt><dd>Open the modulation-aware Track Tuner from Tools, the Piano Roll, or Mixer Inserts (A4 415–466 Hz, octave fold, bend/porta/mod/global/key telemetry, 3-second pitch history). Right-click any virtual piano key on a JOS Synth track to fine-tune its pitch (±100 cents or ±12 semitones) with live audition.</dd></div>
-<div><dt>Clipping &amp; Distortion Diagnoser</dt><dd>Lightweight always-available background detector (enabled by default) that identifies 10 common causes of unwanted clipping, clicks, overlaps, and distortion, surfacing a draggable popup with plain-English explanations, one-click fixes (trim, limiter, LFO smooth, overlap crossfade, 5 ms fade), and smart ignore rules.</dd></div>
-<div><dt>Mixing, native FX &amp; sidechains</dt><dd>Track, Master Bus, and Branch insert chains with native <strong>JOS Compressor</strong>, <strong>JOS Spectral Ducker</strong>, <strong>JOS Creative Processor</strong>, and <strong>JOS Spectrum Analyzer</strong> (with safe native editor opening that never triggers the VST3 watchdog), plus VST3 effect hosting and pre-/post-fader sidechain routing.</dd></div>
-<div><dt>General VST3 hosting &amp; generic controls</dt><dd>Host third-party VST3 instruments and effects with <strong>live custom-folder rescanning</strong> (no restart), undoable <strong>Change Instrument</strong> track-header menus, a <code>Controls</code> / <code>UI</code> header toggle, and an automatic searchable <strong>generic parameter controls</strong> fallback when a plug-in has no native editor (with sliders, formatted readouts, double-click reset, and one-click <code>Auto</code> lane buttons).</dd></div>
-<div><dt>Hardware Auto-Sampler studio tools</dt><dd>Turn external hardware synths and digital pianos into playable JOS Synth MultiSample instruments with <strong>Bank Select (MSB/LSB)</strong>, <strong>batch Program Change ranges</strong>, <strong>Init CCs</strong>, <strong>Round-Robins (1–4)</strong>, <strong>Auto-Loop Sustain</strong>, and <strong>Ping Calibrate</strong> round-trip latency compensation, plus optional scoped MCP <code>hardware.*</code> automation with MIDI panic safety.</dd></div>
-<div><dt>Precision automation, LFO-point &amp; harmonic lanes</dt><dd><strong>703/703 (100%)</strong> static native parameters are automatable (including click-free <code>Lookahead</code>, <code>Resolution</code>, and <code>Quality</code>), alongside Serum-style drag-to-LFO-point <code>X | Y | C</code> popups (supporting safe unit-delayed mutual <code>LFO ↔ LFO</code> loops), stable-ID individual LFO point DAW lanes, and both <strong>Live — Follows WT Pos</strong> and <strong>Frame-Locked</strong> single wavetable harmonic bin automation. Editable curves, Bézier handles, transformations, staircase functions, reusable graph presets, tempo-synced LFOs, and note branches round out the workflow.</dd></div>
-<div><dt>Low-latency recording &amp; Live Performance</dt><dd>Multi-channel audio recording (64-frame low-latency mode and Automatic buffer option) with RF64 support for takes past 4 GB and real-time latency telemetry. Built-in <strong>MIDI Split</strong> (88-key range mapping), <strong>Preset Cycler</strong>, <strong>Looper</strong>, and <strong>Pedals &amp; MIDI Map</strong> for live rigs and foot pedalboards.</dd></div>
-<div><dt>JOS Capture &amp; Mobile Audio Inbox</dt><dd>Record 48 kHz 16-bit PCM takes on iPhone, iPad, or Android with the companion <strong>JOS Capture</strong> app (or any phone browser) and transfer them wirelessly over your local Wi-Fi via QR pairing straight into JOS DAW tracks or JOS Synth oscillators.</dd></div>
-<div><dt>Auto GPU acceleration &amp; Serum 2 workflow</dt><dd>Automatic OpenCL GPU detection with eager cold-start wavetable compilation and silent CPU fallback accelerates eligible JOS Synth voices (verified bit-exact post-block-0 static CPU/GPU export parity on Linux/NVIDIA), plus <code>2–3.5×</code> faster UI redraws, 16 session state-machine fixes, and 8 Serum importer fixes. Optional Serum 2 VST3 hosting, 3-tier preset fidelity markings, subfolder prev/next cycling, favorite stars, and feedback rating.</dd></div>
-<div><dt>AI Assistant, Browser Context Bridge &amp; MCP</dt><dd>Built-in <strong>AI Assistant</strong> panel works with local subscription CLIs (Claude Code, Codex, Gemini), API providers, or local Ollama and LM Studio models—grounded in your live project context and the local user manual. Use <strong>Tools → AI Connections</strong> for the local MCP server with scoped, revocable per-client permissions and folder isolation, or enable the opt-in localhost Context Bridge (off by default, per-session bearer token) with the included unpacked browser extension (<code>extensions/jos-daw-ai-bridge/</code>).</dd></div>
-<div><dt>Built-in beta feedback &amp; diagnostics</dt><dd>Click <strong>Live Record Feedback</strong> to record screen, microphone, and DAW playback while explaining an issue, or use <strong>Help → Report a Problem…</strong> and <strong>Diagnostics &amp; Bug Report…</strong> for redacted one-click bundles with tester ID and machine specs.</dd></div>
-</dl>
-<h3>Platforms &amp; plug-ins</h3>
-<dl class="detail-features">
-<div><dt>Linux desktop <span class="daw-status">Beta 0.1.0-beta.5 available</span></dt><dd>Self-contained installer bundling Python and GTK 3 for Ubuntu 24.04+, Arch/CachyOS, Fedora, and immutable desktops such as Bazzite (GLIBC 2.38+).</dd></div>
-<div><dt>JOS Synth.vst3 &amp; jos_daw.vst3 <span class="daw-status">Bundled preview</span></dt><dd>Use <strong>JOS Synth</strong> or the hosted <strong>JOS DAW</strong> (instrument and FX with 8 stereo Track Outs) inside compatible VST3 hosts. Real-world compatibility testing across major third-party DAWs continues during beta.</dd></div>
-<div><dt>Windows &amp; macOS <span class="daw-status">CI &amp; host checks passing</span></dt><dd>Native WASAPI/Core Audio backends and VST3 packaging are implemented; Windows x64 automated CI and live FL Studio 2026 VST3 verification have passed (<code>JOS Synth.vst3</code> UI/MIDI verified). Signed public Windows and macOS installers will follow bare-metal hardware validation.</dd></div>
-<div><dt>JOS Capture mobile app <span class="daw-status">Companion app</span></dt><dd>Free, account-free iOS and Android audio recorder designed to pair directly with JOS DAW over local Wi-Fi. See the <a href="/privacy/jos-capture/">JOS Capture privacy policy</a>.</dd></div>
-</dl>
-<div class="detail-availability"><h2>Roadmap highlights</h2><p>Continued third-party host validation for <code>jos_daw.vst3</code> and <code>JOS Synth.vst3</code>, signed Windows and macOS public beta installers, GPU runtime validation on Windows and macOS, MIDI export, and expanded cross-device workflows.</p></div>
-</div></article></main><footer class="footer"><div class="wrap footer-inner"><span>© 2026 Jibidy OS · Switzerland</span><nav class="footer-links" aria-label="Footer"><a href="/legal/">Legal notice</a><a href="/privacy/">Privacy</a><a href="/terms/">Service information</a><a href="/support/">Support</a></nav></div></footer><script>(()=>{const a=[...document.querySelectorAll('input[name=theme]')];try{const t=localStorage.getItem('jos-theme');if(a.some(i=>i.value===t))document.getElementById(t).checked=true}catch(e){}a.forEach(i=>i.addEventListener('change',()=>{try{localStorage.setItem('jos-theme',i.value)}catch(e){}}))})();</script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Download JOS DAW Beta 0.1.0-beta.5 for Linux x86-64, Windows x64, and macOS Apple Silicon, plus standalone VST3 plug-ins. Fast, low-RAM native C++20 workstation with JOS Synth, precision automation, AI Assistant &amp; MCP, JOS Capture mobile companion, and built-in Live Record Feedback — zero bundled presets or DRM.">
+<title>JOS DAW | Jibidy OS</title>
+<link rel="canonical" href="https://jibidyos.com/products/daw/">
+<link rel="stylesheet" href="/assets/design.css">
+<link rel="stylesheet" href="/assets/product-detail.css?v=2">
+<style>
+  /* Page-local theme tokens (adapt to Light / Dark / Auto toggle) */
+  :root {
+    --daw-surface: #f4f7fc;
+    --daw-surface-strong: #e9eff9;
+    --daw-card: #ffffff;
+    --daw-warn-bg: #fff8e6;
+    --daw-warn-border: #d9a02b;
+    --daw-warn-ink: #664200;
+    --daw-rec-bg: #fff2f2;
+    --daw-rec-border: #d64545;
+    --daw-rec-ink: #7a1414;
+    --daw-rec-dot: #dc2626;
+    --daw-ok-bg: #ecf9f1;
+    --daw-ok-ink: #115e37;
+    --daw-ci-bg: #eef3fb;
+    --daw-ci-ink: #1e3a6e;
+    --daw-shadow: 0 1px 2px rgba(1, 32, 102, 0.05), 0 8px 24px rgba(1, 32, 102, 0.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not(:has(#light:checked)):not(:has(#dark:checked)) {
+      --daw-surface: #0f1d36;
+      --daw-surface-strong: #172a4b;
+      --daw-card: #0e1b33;
+      --daw-warn-bg: #2a2110;
+      --daw-warn-border: #b8831f;
+      --daw-warn-ink: #ffd98a;
+      --daw-rec-bg: #2c1419;
+      --daw-rec-border: #e05a5a;
+      --daw-rec-ink: #ffb8b8;
+      --daw-rec-dot: #ff5c5c;
+      --daw-ok-bg: #0f2c1f;
+      --daw-ok-ink: #8ce5b4;
+      --daw-ci-bg: #16294a;
+      --daw-ci-ink: #b9d1ff;
+      --daw-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 10px 28px rgba(0, 0, 0, 0.25);
+    }
+  }
+  :root:has(#dark:checked) {
+    --daw-surface: #0f1d36;
+    --daw-surface-strong: #172a4b;
+    --daw-card: #0e1b33;
+    --daw-warn-bg: #2a2110;
+    --daw-warn-border: #b8831f;
+    --daw-warn-ink: #ffd98a;
+    --daw-rec-bg: #2c1419;
+    --daw-rec-border: #e05a5a;
+    --daw-rec-ink: #ffb8b8;
+    --daw-rec-dot: #ff5c5c;
+    --daw-ok-bg: #0f2c1f;
+    --daw-ok-ink: #8ce5b4;
+    --daw-ci-bg: #16294a;
+    --daw-ci-ink: #b9d1ff;
+    --daw-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 10px 28px rgba(0, 0, 0, 0.25);
+  }
+
+  .daw-page { padding-top: 44px; padding-bottom: 84px; }
+  .daw-page .detail-back { margin-bottom: 22px; text-decoration: none; }
+  .daw-page h1 { margin-bottom: 14px; }
+  .daw-hero-sub { font-size: clamp(18px, 2.3vw, 23px); color: var(--muted); margin: 0 0 26px; max-width: 760px; line-height: 1.45; }
+  .daw-page p { max-width: 780px; }
+  .daw-page a.daw-btn,
+  .daw-page a.daw-pill,
+  .daw-page a.daw-sub-link { text-decoration: none; }
+
+  /* Download deck */
+  .daw-dl-deck {
+    background: var(--daw-surface);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 24px;
+    margin: 0 0 22px;
+    box-shadow: var(--daw-shadow);
+  }
+  .daw-dl-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .daw-dl-card {
+    background: var(--daw-card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .daw-dl-card.is-primary {
+    border-color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--ink);
+  }
+  .daw-dl-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .daw-dl-os {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ink);
+    letter-spacing: -0.015em;
+  }
+  .daw-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    padding: 3px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .daw-badge-ok { background: var(--daw-ok-bg); color: var(--daw-ok-ink); }
+  .daw-badge-ci { background: var(--daw-ci-bg); color: var(--daw-ci-ink); }
+  .daw-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 11px 16px;
+    border-radius: 9px;
+    font-size: 14px;
+    font-weight: 650;
+    line-height: 1.3;
+    border: 1px solid var(--line);
+    background: var(--daw-card);
+    color: var(--ink);
+    transition: transform 0.12s ease, background-color 0.12s ease, opacity 0.12s ease;
+    cursor: pointer;
+    text-align: center;
+  }
+  .daw-btn:hover { transform: translateY(-1px); background: var(--daw-surface-strong); }
+  .daw-btn-primary {
+    background: var(--ink);
+    color: var(--bg);
+    border-color: var(--ink);
+  }
+  .daw-btn-primary:hover { background: var(--ink); opacity: 0.9; }
+  .daw-btn-disabled {
+    background: var(--daw-surface);
+    color: var(--muted);
+    border-style: dashed;
+    border-color: var(--line);
+    cursor: default;
+    font-weight: 600;
+  }
+  .daw-btn-disabled:hover { transform: none; background: var(--daw-surface); }
+  .daw-dl-meta {
+    font-size: 12.5px;
+    color: var(--muted);
+    line-height: 1.45;
+    margin: 0;
+  }
+  .daw-dl-meta a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+  .daw-sub-link {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--accent);
+    align-self: flex-start;
+  }
+  .daw-sub-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+  /* Standalone VST3 row */
+  .daw-vst-row {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .daw-vst-label { font-size: 13.5px; color: var(--body); }
+  .daw-vst-label strong { color: var(--ink); }
+  .daw-vst-label span { color: var(--muted); display: block; font-size: 12.5px; }
+  .daw-vst-links { display: flex; flex-wrap: wrap; gap: 8px; }
+  .daw-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 650;
+    border: 1px solid var(--line);
+    background: var(--daw-card);
+    color: var(--ink);
+    transition: background-color 0.12s ease, transform 0.12s ease;
+  }
+  .daw-pill:hover { background: var(--daw-surface-strong); transform: translateY(-1px); }
+  .daw-pill-disabled {
+    background: var(--daw-surface);
+    color: var(--muted);
+    border-style: dashed;
+    cursor: default;
+  }
+  .daw-pill-disabled:hover { background: var(--daw-surface); transform: none; }
+  .daw-pill small { font-weight: 500; color: var(--muted); }
+
+  /* Secondary utility bar */
+  .daw-util-bar {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-size: 13.5px;
+  }
+  .daw-util-links { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+  .daw-util-links a { font-weight: 600; color: var(--accent); text-decoration: underline; text-underline-offset: 4px; }
+  .daw-util-note { font-size: 12.5px; color: var(--muted); }
+
+  /* Callouts */
+  .daw-callouts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin: 0 0 28px;
+  }
+  .daw-callout {
+    border-radius: 12px;
+    padding: 18px 20px;
+    border: 1px solid var(--line);
+    border-left-width: 4px;
+    font-size: 14.5px;
+    line-height: 1.55;
+  }
+  .daw-callout h2 {
+    font-size: 16px;
+    letter-spacing: -0.015em;
+    margin: 0 0 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .daw-callout p { margin: 0 0 8px; max-width: none; }
+  .daw-callout p:last-child { margin-bottom: 0; }
+  .daw-callout-warn {
+    background: var(--daw-warn-bg);
+    border-color: var(--daw-warn-border);
+    color: var(--daw-warn-ink);
+  }
+  .daw-callout-warn h2 { color: var(--daw-warn-ink); }
+  .daw-callout-rec {
+    background: var(--daw-rec-bg);
+    border-color: var(--daw-rec-border);
+    color: var(--daw-rec-ink);
+  }
+  .daw-callout-rec h2 { color: var(--daw-rec-ink); }
+  .daw-rec-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--daw-rec-dot);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--daw-rec-dot) 22%, transparent);
+    flex-shrink: 0;
+  }
+  .daw-callout code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.88em;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: rgba(127, 127, 127, 0.14);
+  }
+  .daw-rec-steps {
+    margin: 8px 0 10px;
+    padding-left: 18px;
+  }
+  .daw-rec-steps li { margin: 3px 0; }
+
+  /* Art */
+  .daw-page .detail-art { margin: 0 0 36px; }
+  .daw-page .detail-art img { box-shadow: var(--daw-shadow); }
+
+  /* Content column */
+  .daw-content { max-width: 960px; margin: 0 auto; }
+  .daw-content section { margin: 44px 0 0; padding-top: 32px; border-top: 1px solid var(--line); }
+  .daw-content section:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+  .daw-content h2 { font-size: clamp(24px, 3vw, 32px); letter-spacing: -0.035em; color: var(--ink); margin: 0 0 12px; }
+  .daw-content h3 { font-size: 18px; letter-spacing: -0.015em; color: var(--ink); margin: 0 0 8px; }
+  .daw-content .lead { font-size: clamp(19px, 2.3vw, 22px); line-height: 1.5; color: var(--ink); margin: 0 0 14px; max-width: 780px; }
+  .daw-content p { margin: 0 0 14px; }
+  .daw-content code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.9em;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: rgba(127, 127, 127, 0.13);
+  }
+
+  /* Special features cards */
+  .daw-feature-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 18px;
+  }
+  .daw-card {
+    background: var(--daw-surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 18px 20px;
+  }
+  .daw-card p { margin: 0; font-size: 14.5px; color: var(--muted); line-height: 1.6; max-width: none; }
+  .daw-card-wide { grid-column: 1 / -1; }
+  .daw-card-tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 6px;
+  }
+
+  /* Specialties, not limitations panel */
+  .daw-full-panel {
+    margin-top: 22px;
+    background: var(--daw-card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 22px 24px;
+  }
+  .daw-full-panel p { max-width: none; }
+  .daw-cap-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 24px;
+    margin: 14px 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 14.5px;
+    color: var(--body);
+  }
+  .daw-cap-list li {
+    position: relative;
+    padding-left: 18px;
+    line-height: 1.5;
+  }
+  .daw-cap-list li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0.62em;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  /* Beta 0.6 roadmap list */
+  .daw-roadmap-list {
+    display: grid;
+    gap: 0;
+    margin: 16px 0 0;
+  }
+  .daw-roadmap-list > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: 16px;
+    padding: 15px 0;
+    border-top: 1px solid var(--line);
+  }
+  .daw-roadmap-list dt { font-weight: 650; color: var(--ink); font-size: 15px; line-height: 1.45; }
+  .daw-roadmap-list dd { margin: 0; color: var(--muted); font-size: 14.5px; line-height: 1.6; }
+
+  /* Quick install cards */
+  .daw-install-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 18px;
+  }
+  .daw-install-card {
+    background: var(--daw-surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 18px 20px;
+  }
+  .daw-install-card h3 { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .daw-install-card p,
+  .daw-install-card li { font-size: 14px; line-height: 1.55; color: var(--body); }
+  .daw-install-card ol { margin: 8px 0 0; padding-left: 18px; }
+  .daw-install-card li + li { margin-top: 5px; }
+  .daw-install-card pre {
+    overflow-x: auto;
+    margin: 8px 0;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--daw-card);
+    border: 1px solid var(--line);
+    font-size: 12.5px;
+    line-height: 1.45;
+  }
+  .daw-install-card pre code { padding: 0; background: none; }
+  .daw-vst-paths { margin: 8px 0 0; padding-left: 18px; }
+  .daw-vst-paths li + li { margin-top: 5px; }
+
+  .daw-first-sound {
+    margin-top: 16px;
+    background: var(--daw-card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 18px 22px;
+  }
+  .daw-first-sound ol { margin: 10px 0 0; padding-left: 20px; }
+  .daw-first-sound li { font-size: 14.5px; margin: 5px 0; }
+
+  .daw-footer-cta {
+    margin-top: 22px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+  }
+  .daw-update-row {
+    margin-top: 18px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .daw-update-row .update-note { margin: 0 !important; }
+
+  .daw-capture-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 12px 0 10px;
+  }
+  .daw-capture-note {
+    font-size: 13px !important;
+    color: var(--muted);
+    line-height: 1.5;
+    margin: 6px 0 0 !important;
+  }
+  .daw-capture-note a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+  .daw-capture-banner {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+
+  @media (max-width: 900px) {
+    .daw-dl-grid { grid-template-columns: 1fr; }
+    .daw-callouts { grid-template-columns: 1fr; }
+    .daw-feature-grid { grid-template-columns: 1fr; }
+    .daw-install-grid { grid-template-columns: 1fr; }
+    .daw-cap-list { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 620px) {
+    .daw-dl-deck { padding: 16px; }
+    .daw-roadmap-list > div { grid-template-columns: 1fr; gap: 4px; padding: 13px 0; }
+    .daw-full-panel { padding: 18px; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="header">
+  <div class="wrap nav">
+    <a class="brand" href="/" aria-label="Jibidy OS home"><span class="logo" aria-hidden="true"></span>JibidyOS</a>
+    <nav aria-label="Primary navigation">
+      <a href="/projects/">Projects</a>
+      <a href="/services/">Services</a>
+      <a href="/about/">About</a>
+      <a href="/support/">Support</a>
+      <a href="/contact/">Contact</a>
+    </nav>
+    <div class="theme" role="group" aria-label="Colour theme">
+      <input type="radio" name="theme" id="light" value="light"><label for="light">Light</label>
+      <input type="radio" name="theme" id="dark" value="dark"><label for="dark">Dark</label>
+      <input type="radio" name="theme" id="auto" value="auto" checked><label for="auto">Auto</label>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <article class="wrap page product-detail daw-page">
+    <a class="detail-back" href="/projects/#jos-daw">← All products</a>
+    <p class="kicker">Public Beta · 0.1.0-beta.5</p>
+    <h1>JOS DAW</h1>
+    <p class="daw-hero-sub">A fast, lightweight, open-source music workstation with deep sound design, precision automation, built-in AI tools, and zero bundled bloat.</p>
+
+    <!-- Download deck right at the top -->
+    <section class="daw-dl-deck" aria-label="Download JOS DAW Beta 0.1.0-beta.5">
+      <div class="daw-dl-grid">
+        <div class="daw-dl-card is-primary">
+          <div class="daw-dl-head">
+            <span class="daw-dl-os">Linux (x86-64)</span>
+            <span class="daw-badge daw-badge-ok">User-tested</span>
+          </div>
+          <a class="daw-btn daw-btn-primary" href="https://github.com/JibidyOS/jibidyos-site/releases/download/jos-daw-beta-20261223/jos-daw-0.1.0-beta.5-linux-x86_64.run">Download .run installer</a>
+          <p class="daw-dl-meta"><code>151.2 MB</code> · GLIBC 2.38+ (Ubuntu 24.04+, Arch/CachyOS, Fedora, Bazzite) · No root required</p>
+        </div>
+
+        <div class="daw-dl-card">
+          <div class="daw-dl-head">
+            <span class="daw-dl-os">Windows (x64)</span>
+            <span class="daw-badge daw-badge-ci">Building · Untested</span>
+          </div>
+          <span class="daw-btn daw-btn-disabled" aria-disabled="true">Building fresh Windows x64 beta.5 (~15 min — check back shortly)</span>
+          <p class="daw-dl-meta">Installer (<code>.exe</code>) &amp; portable (<code>.zip</code>) are rebuilding in CI · Windows 10/11 64-bit · Unsigned beta</p>
+        </div>
+
+        <div class="daw-dl-card">
+          <div class="daw-dl-head">
+            <span class="daw-dl-os">macOS (Apple Silicon)</span>
+            <span class="daw-badge daw-badge-ci">CI-checked · Untested</span>
+          </div>
+          <a class="daw-btn" href="https://github.com/JibidyOS/jibidyos-site/releases/download/jos-daw-beta-20261223/JOS-DAW-0.1.0-beta.5-macOS-arm64.dmg">Download .dmg installer</a>
+          <p class="daw-dl-meta"><code>74.5 MB</code> · M1–M4 arm64 · Ad-hoc signed, not notarized</p>
+        </div>
+      </div>
+
+      <div class="daw-vst-row">
+        <div class="daw-vst-label">
+          <strong>Standalone VST3 Plug-ins</strong>
+          <span>Use <code>JOS Synth</code> &amp; <code>JOS DAW</code> inside other VST3 hosts</span>
+        </div>
+        <div class="daw-vst-links">
+          <a class="daw-pill" href="https://github.com/JibidyOS/jibidyos-site/releases/download/jos-daw-beta-20261223/jos-daw-0.1.0-beta.5-vst3-linux-x86_64.tar.gz">Linux .tar.gz <small>7.4 MB</small></a>
+          <span class="daw-pill daw-pill-disabled" aria-disabled="true">Windows .zip <small>Building (~15 min)</small></span>
+          <a class="daw-pill" href="https://github.com/JibidyOS/jibidyos-site/releases/download/jos-daw-beta-20261223/jos-daw-0.1.0-beta.5-vst3-macos-arm64.zip">macOS arm64 .zip <small>5.2 MB</small></a>
+        </div>
+      </div>
+
+      <div class="daw-capture-banner">
+        <div class="daw-vst-label">
+          <strong>JOS Capture — Mobile Companion App</strong>
+          <span>Free, account-free 48 kHz wireless recorder over local Wi-Fi (or use any phone browser via QR code)</span>
+        </div>
+        <div class="daw-vst-links">
+          <a class="daw-pill" href="https://apps.apple.com/app/jos-capture/id6850892092">iOS / iPadOS <small>App Store</small></a>
+          <a class="daw-pill" href="mailto:contact@jibidyos.com?subject=JOS%20Capture%20Android%20Tester%20Access&amp;body=Hi%2C%20please%20add%20my%20Google%20Play%20email%20address%20to%20the%20JOS%20Capture%20Android%20tester%20list%3A%20">Android <small>Request Tester Access</small></a>
+          <a class="daw-pill" href="https://play.google.com/apps/internaltest/4701600131393402065">Play Opt-In <small>After invite</small></a>
+        </div>
+      </div>
+
+      <div class="daw-util-bar">
+        <div class="daw-util-links">
+          <a href="https://github.com/JibidyOS/jibidyos-site/releases/download/jos-daw-beta-20261223/jos-daw-beta-manual.pdf">User Manual (PDF)</a>
+          <a href="/get/jos-daw/">Full Install, Update &amp; SHA-256 Guide</a>
+        </div>
+        <span class="daw-util-note">No accounts · No DRM · Zero bundled presets or third-party files</span>
+      </div>
+    </section>
+
+    <!-- Prominent Disclaimer + Live Record Feedback callouts -->
+    <div class="daw-callouts">
+      <div class="daw-callout daw-callout-warn" role="note">
+        <h2>⚠ Windows &amp; macOS are untested on real hardware</h2>
+        <p><strong>Linux x86-64</strong> is daily-driven and user-tested.</p>
+        <p>The <strong>Windows x64</strong> and <strong>macOS Apple Silicon</strong> builds passed automated CI build and self-test checks, <strong>but have NOT yet been user-tested on real Windows or Mac hardware</strong>. They may have startup, audio-driver, or SmartScreen/Gatekeeper quirks — please let us know if anything fails to launch!</p>
+      </div>
+
+      <div class="daw-callout daw-callout-rec" role="region" aria-label="How to send feedback">
+        <h2><span class="daw-rec-dot" aria-hidden="true"></span> Live Record Feedback</h2>
+        <p>No need to type out long bug reports. Right inside JOS DAW:</p>
+        <ol class="daw-rec-steps">
+          <li>Click <strong>● Live Record Feedback</strong> in the <strong>top-right title bar</strong>.</li>
+          <li>Talk through what’s happening — it records your <strong>screen, microphone, and DAW audio together</strong>.</li>
+          <li>Click <strong>Stop Feedback</strong>, and hit <strong>Send</strong>.</li>
+        </ol>
+        <p>You can also use <strong>Help → Report a Problem…</strong>, or run <code>jos-daw --diagnose</code> if the app won’t start.</p>
+      </div>
+    </div>
+
+    <figure class="detail-art">
+      <img src="/assets/thumbnails/daw-studio-v2.webp" alt="Conceptual JOS DAW studio interface" width="1672" height="941" decoding="async">
+      <figcaption>Conceptual product artwork</figcaption>
+    </figure>
+
+    <div class="daw-content">
+      <!-- Intro -->
+      <section aria-labelledby="intro-heading">
+        <h2 id="intro-heading">Beta 0.1.0-beta.5</h2>
+        <p class="lead">A fast, track-based workstation built around the freedom to shape sound — from a full arrangement down to a single harmonic bin.</p>
+        <p>JOS DAW is an open-source, self-contained music production environment with <strong>no accounts, no DRM, and zero bundled presets or bloat</strong>. Upgrade directly over earlier betas (<code>beta.1</code>–<code>beta.4</code>): your projects, settings, and <code>JOS Synth Library/</code> are always preserved.</p>
+        <p>Have a compatible JOS portable preset package (<code>.zip</code>)? Open JOS Synth → <strong>Import Serum… → Import Preset Package (ZIP)…</strong> without unzipping — no Serum installation required.</p>
+      </section>
+
+      <!-- Special features -->
+      <section aria-labelledby="special-heading">
+        <h2 id="special-heading">What makes JOS DAW special</h2>
+        <div class="daw-feature-grid">
+          <div class="daw-card">
+            <span class="daw-card-tag">Sound Design</span>
+            <h3>Native JOS Synth &amp; Freeze &amp; Morph</h3>
+            <p>Five-tab built-in synth (<code>OSC</code>, <code>FX</code>, <code>MATRIX</code>, <code>ARP</code>, <code>GLOBAL</code>) with wavetable, sample, slicer, multisample, granular, and spectral oscillators, 3D/2D wavetable view, <strong>Freeze &amp; Morph</strong> creative processor, plus optional Serum 2 preset import and VST3 hosting.</p>
+          </div>
+
+          <div class="daw-card">
+            <span class="daw-card-tag">Performance</span>
+            <h3>Low RAM &amp; lean native C++20 engine</h3>
+            <p>Designed to stay responsive and light on memory, with a native C++20 audio engine and optional automatic GPU synth acceleration (OpenCL with silent CPU fallback) for eligible JOS Synth voices.</p>
+          </div>
+
+          <div class="daw-card">
+            <span class="daw-card-tag">Modulation</span>
+            <h3>High-precision automation</h3>
+            <p><strong>703/703 (100%)</strong> static native parameters are automatable — including Serum-style drag-to-LFO-point <code>X | Y | C</code> modulation &amp; individual point lanes, single wavetable harmonic bin lanes (Live or Frame-Locked), note branches, and Bézier/staircase curves.</p>
+          </div>
+
+          <div class="daw-card">
+            <span class="daw-card-tag">AI &amp; Control</span>
+            <h3>Built-in AI Assistant &amp; local MCP</h3>
+            <p>Use local subscription CLIs (Claude Code, Codex, Gemini), API providers, or local Ollama / LM Studio models grounded in live project context and the manual. Includes a scoped, revocable local MCP connector and an optional opt-in localhost browser context bridge.</p>
+          </div>
+
+          <div class="daw-card">
+            <span class="daw-card-tag">Mobile</span>
+            <h3>JOS Capture companion app</h3>
+            <p>Free, account-free iOS &amp; Android wireless recorder that drops 48 kHz 16-bit PCM takes straight over local Wi-Fi into JOS DAW tracks or JOS Synth oscillators via QR pairing.</p>
+            <div class="daw-capture-actions">
+              <a class="daw-btn daw-btn-primary" href="https://apps.apple.com/app/jos-capture/id6850892092">iOS / iPadOS App Store</a>
+              <a class="daw-btn" href="mailto:contact@jibidyos.com?subject=JOS%20Capture%20Android%20Tester%20Access&amp;body=Hi%2C%20please%20add%20my%20Google%20Play%20email%20address%20to%20the%20JOS%20Capture%20Android%20tester%20list%3A%20">Android: Email for Tester Access</a>
+            </div>
+            <p class="daw-capture-note"><strong>Android (Google Play Testing):</strong> Email your Google Play email address first so we can add you to the tester list, then join via the <a href="https://play.google.com/apps/internaltest/4701600131393402065">Google Play internal test opt-in link</a>. Any phone browser can also pair via QR code without installing the app. <a href="/privacy/jos-capture/">JOS Capture privacy policy</a>.</p>
+          </div>
+
+          <div class="daw-card">
+            <span class="daw-card-tag">Beta Feedback</span>
+            <h3>Live Record Feedback in the title bar</h3>
+            <p>Spot a bug or want to show a workflow idea? Click <strong>● Live Record Feedback</strong> in the top-right title bar to capture screen, mic, and DAW audio together, stop, and send in seconds — no long write-ups needed.</p>
+          </div>
+
+          <div class="daw-card daw-card-wide">
+            <span class="daw-card-tag">Philosophy</span>
+            <h3>Open-source &amp; self-contained</h3>
+            <p>No accounts, no cloud lock-in, no DRM, and no gigabytes of forced preset packs or third-party files. You bring your own samples, MIDI, and plug-ins — JOS DAW stays clean, fast, and entirely yours.</p>
+          </div>
+        </div>
+
+        <!-- Specialties, Not Limitations -->
+        <div class="daw-full-panel">
+          <h3>Specialties, not limitations</h3>
+          <p>The highlights above are just what makes JOS DAW stand out — underneath, it’s a <strong>full DAW meant to cover most everyday music production needs</strong>:</p>
+          <ul class="daw-cap-list">
+            <li>Audio &amp; MIDI track-based arrangement with tempo &amp; time-signature maps</li>
+            <li>Full piano roll, note branches &amp; per-key pitch fine-tuning</li>
+            <li>Clip editing, time-stretching, formant preservation, warp markers &amp; stem splitting</li>
+            <li>Mixer, insert chains, buses &amp; pre-/post-fader sidechaining</li>
+            <li>Native FX (JOS Compressor, Spectral Ducker, Creative Processor, Spectrum Analyzer) + general third-party VST3 hosting</li>
+            <li>Low-latency multi-track audio recording (64-frame mode &amp; RF64 support)</li>
+            <li>Modulation-aware <strong>Track Tuner</strong></li>
+            <li><strong>Clipping &amp; Distortion Diagnoser</strong> with one-click fixes</li>
+            <li><strong>Hardware Auto-Sampler</strong> (Bank Select, Program Change, Round-Robins, Auto-Loop, Ping Calibrate)</li>
+            <li><strong>Live Performance</strong> mode (MIDI Split, Preset Cycler, Looper, Pedals &amp; MIDI Map)</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Planned for Beta 0.6 -->
+      <section aria-labelledby="roadmap-heading">
+        <h2 id="roadmap-heading">Planned for Beta 0.6</h2>
+        <p>Here is what we are building next after collecting real-world tester feedback on <code>beta.5</code>:</p>
+        <dl class="daw-roadmap-list">
+          <div>
+            <dt>Universal Plugin Wrapper</dt>
+            <dd>Per-slot Wet/Dry, 1-click Delta Solo, Loudness-Matched Bypass, and Mid/Side &amp; L/R pin routing for every native and VST3 effect.</dd>
+          </div>
+          <div>
+            <dt>Control Room / Monitor FX Bus &amp; Mastering Metering</dt>
+            <dd>Dedicated monitoring chain with ITU-R BS.1770 LUFS, True Peak dBTP, phase correlation, and loudness-matched reference A/B switching.</dd>
+          </div>
+          <div>
+            <dt>Timeline Regions &amp; Multi-Stem Render Matrix</dt>
+            <dd>Flexible export matrix with naming wildcards, target LUFS/dBTP normalization, and WAV, FLAC, and MP3 output.</dd>
+          </div>
+          <div>
+            <dt>Session &amp; Mixing Essentials</dt>
+            <dd><strong>Collect All &amp; Save</strong>, A/B Mix Snapshots, Audio-Summing Folder Buses, VCA Faders, and Quick-Swipe Take Comping.</dd>
+          </div>
+          <div>
+            <dt>Cross-Platform &amp; Host Polish</dt>
+            <dd>Real-world Windows and macOS user-testing fixes, signed and notarized installers, and expanded third-party DAW host validation for <code>jos_daw.vst3</code> and <code>JOS Synth.vst3</code>.</dd>
+          </div>
+        </dl>
+      </section>
+
+      <!-- Quick Install & Start-Up -->
+      <section aria-labelledby="install-heading">
+        <h2 id="install-heading">Quick install &amp; start-up</h2>
+        <p>For full step-by-step instructions, safe upgrades from Beta 1–4, CLI helpers, and SHA-256 verification, see the <a href="/get/jos-daw/">Install &amp; Update Guide</a>.</p>
+
+        <div class="daw-install-grid">
+          <div class="daw-install-card">
+            <h3>Linux (x86-64) <span class="daw-badge daw-badge-ok">User-tested</span></h3>
+            <p>Ubuntu 24.04+, Arch/CachyOS, Fedora, Bazzite (GLIBC 2.38+). No admin password needed.</p>
+            <pre><code>bash ~/Downloads/jos-daw-0.1.0-beta.5-linux-x86_64.run</code></pre>
+            <p>Click <strong>Install Recommended</strong>, then launch from your menu or run <code>jos-daw</code>.</p>
+          </div>
+
+          <div class="daw-install-card">
+            <h3>Windows (x64) <span class="daw-badge daw-badge-ci">Building · Untested</span></h3>
+            <p><strong>Building fresh Windows x64 beta.5 (~15 min — check back shortly).</strong> Once published, run the installer (<code>.exe</code>) or extract the portable <code>.zip</code> anywhere.</p>
+            <p><strong>SmartScreen note:</strong> Because the beta installer is unsigned, Windows Defender SmartScreen may show <em>“Windows protected your PC.”</em> Click <strong>More info → Run anyway</strong> after checking the SHA-256 hash on the <a href="/get/jos-daw/">install guide</a>.</p>
+          </div>
+
+          <div class="daw-install-card">
+            <h3>macOS (Apple Silicon) <span class="daw-badge daw-badge-ci">Untested</span></h3>
+            <p>Open <code>JOS-DAW-0.1.0-beta.5-macOS-arm64.dmg</code> and drag <strong>JOS DAW</strong> into <strong>Applications</strong>.</p>
+            <p><strong>Gatekeeper note (ad-hoc signed, not notarized):</strong> On first launch, <strong>Right-click → Open</strong> (or clear the quarantine flag in Terminal):</p>
+            <pre><code>xattr -dr com.apple.quarantine "/Applications/JOS DAW.app"</code></pre>
+          </div>
+
+          <div class="daw-install-card">
+            <h3>Standalone VST3 plug-ins</h3>
+            <p>Extract the archive for your OS and copy the <code>.vst3</code> bundles into your system VST3 folder, then rescan plug-ins in your DAW:</p>
+            <ul class="daw-vst-paths">
+              <li><strong>Linux:</strong> <code>~/.vst3/</code></li>
+              <li><strong>Windows:</strong> <code>C:\Program Files\Common Files\VST3\</code></li>
+              <li><strong>macOS:</strong> <code>~/Library/Audio/Plug-Ins/VST3/</code></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="daw-first-sound">
+          <h3>30-second first sound</h3>
+          <ol>
+            <li>Launch <strong>JOS DAW</strong> and confirm your audio output device in audio settings.</li>
+            <li>Press <code>F8</code> (or add a <strong>JOS Synth</strong> track) and play notes with your MIDI keyboard or typing keyboard.</li>
+            <li>Optional: load a compatible portable preset package via <strong>Import Serum… → Import Preset Package (ZIP)…</strong>, or drag any audio clip straight onto the timeline.</li>
+            <li>Hit <strong>● Live Record Feedback</strong> in the top-right title bar anytime to tell us how it felt or report an issue!</li>
+          </ol>
+        </div>
+
+        <div class="daw-footer-cta">
+          <a class="daw-btn daw-btn-primary" href="https://github.com/JibidyOS/jibidyos-site/releases/download/jos-daw-beta-20261223/jos-daw-beta-manual.pdf">Read User Manual (PDF)</a>
+          <a class="daw-btn" href="/get/jos-daw/">Install, Update &amp; SHA-256 Guide</a>
+        </div>
+
+        <div class="daw-update-row">
+          <a class="update-button" href="mailto:updates@jibidyos.com?subject=JOS%20email%20updates%20%7C%20JOS%20DAW%20release%20and%20product%20updates&amp;body=I%20would%20like%20to%20receive%20JOS%20DAW%20release%20and%20product%20updates%20by%20email%20at%20the%20address%20I%20am%20sending%20from.%20Please%20confirm%20my%20subscription%20request.%20I%20understand%20I%20can%20unsubscribe%20at%20any%20time." aria-label="Request email updates for JOS DAW"><span aria-hidden="true">✉</span> Subscribe to updates</a>
+          <p class="update-note">Opens an email request; send it to receive release updates.</p>
+        </div>
+      </section>
+    </div>
+  </article>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <span>© 2026 Jibidy OS · Switzerland</span>
+    <nav class="footer-links" aria-label="Footer">
+      <a href="/legal/">Legal notice</a>
+      <a href="/privacy/">Privacy</a>
+      <a href="/terms/">Service information</a>
+      <a href="/support/">Support</a>
+    </nav>
+  </div>
+</footer>
+<script>(()=>{const a=[...document.querySelectorAll('input[name=theme]')];try{const t=localStorage.getItem('jos-theme');if(a.some(i=>i.value===t))document.getElementById(t).checked=true}catch(e){}a.forEach(i=>i.addEventListener('change',()=>{try{localStorage.setItem('jos-theme',i.value)}catch(e){}}))})();</script>
+</body>
+</html>
