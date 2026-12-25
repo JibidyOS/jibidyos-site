@@ -232,7 +232,7 @@
     <a class="detail-back" href="/products/daw/">← JOS DAW</a>
     <p class="kicker">Beta · 0.1.0-beta.5</p>
     <h1>Download, Install, Update &amp; Verify JOS DAW Beta</h1>
-    <p class="detail-subtitle">Linux x86-64 (user-tested) · macOS Apple Silicon (CI-checked, untested on real hardware) · Windows x64 (rebuilding in CI) · Standalone VST3 plug-ins</p>
+    <p class="detail-subtitle">Linux x86-64 (user-tested) · Windows x64 &amp; macOS Apple Silicon (CI-checked, untested on real hardware) · Standalone VST3 plug-ins</p>
 
     <div class="detail-copy">
       <div class="get-callouts">
@@ -273,14 +273,16 @@
               <td class="sum"><code>edcd73be275ce6357c1c7fc31dc4b78db8bc3eb78cbd1ae1a4b154efd7d5bd93</code></td>
             </tr>
             <tr>
-              <td class="dl-name"><code>jos-daw-0.1.0-beta.5-setup-win64.exe</code></td>
-              <td>Windows x64 installer <span class="get-badge get-badge-ci">Building</span></td>
-              <td colspan="2">Building fresh Windows x64 beta.5 (~15 min — check back shortly). Download link and SHA-256 will appear here automatically once CI completes.</td>
+              <td class="dl-name"><a href="https://github.com/JibidyOS/jibidyos-site/releases/download/jos-daw-beta-20261223/jos-daw-0.1.0-beta.5-setup-win64.exe">jos-daw-0.1.0-beta.5-setup-win64.exe</a></td>
+              <td>Windows x64 installer <span class="get-badge get-badge-ci">Untested</span></td>
+              <td><code>49.4 MB</code><br><small>51,770,551 B</small></td>
+              <td class="sum"><code>9d9640b0af590972c66bd2efbbd8baf2ed06df1bd89589e6805f7662a8125bff</code></td>
             </tr>
             <tr>
-              <td class="dl-name"><code>jos-daw-0.1.0-beta.5-win64-portable.zip</code></td>
-              <td>Windows x64 portable <span class="get-badge get-badge-ci">Building</span></td>
-              <td colspan="2">Building fresh Windows x64 beta.5 (~15 min — check back shortly).</td>
+              <td class="dl-name"><a href="https://github.com/JibidyOS/jibidyos-site/releases/download/jos-daw-beta-20261223/jos-daw-0.1.0-beta.5-win64-portable.zip">jos-daw-0.1.0-beta.5-win64-portable.zip</a></td>
+              <td>Windows x64 portable <span class="get-badge get-badge-ci">Untested</span></td>
+              <td><code>70.7 MB</code><br><small>74,166,216 B</small></td>
+              <td class="sum"><code>c9d30d8efc60cdfd4ed190e163e75fcfb75132f865f15446a7b516bc6dcbb7f1</code></td>
             </tr>
             <tr>
               <td class="dl-name"><a href="https://github.com/JibidyOS/jibidyos-site/releases/download/jos-daw-beta-20261223/JOS-DAW-0.1.0-beta.5-macOS-arm64.dmg">JOS-DAW-0.1.0-beta.5-macOS-arm64.dmg</a></td>
@@ -295,9 +297,10 @@
               <td class="sum"><code>9f08d3c30ebc47ed8a5c8820d6d75c8eee15f3fbe710d648bb75e6226bd7fac4</code></td>
             </tr>
             <tr>
-              <td class="dl-name"><code>jos-daw-0.1.0-beta.5-vst3-win64.zip</code></td>
-              <td>Windows VST3 plug-ins <span class="get-badge get-badge-ci">Building</span></td>
-              <td colspan="2">Building fresh Windows x64 beta.5 (~15 min — check back shortly).</td>
+              <td class="dl-name"><a href="https://github.com/JibidyOS/jibidyos-site/releases/download/jos-daw-beta-20261223/jos-daw-0.1.0-beta.5-vst3-win64.zip">jos-daw-0.1.0-beta.5-vst3-win64.zip</a></td>
+              <td>Windows VST3 plug-ins <span class="get-badge get-badge-ci">Untested</span></td>
+              <td><code>8.6 MB</code><br><small>8,981,202 B</small></td>
+              <td class="sum"><code>e5d59be2ba956767b5ba3bdf81861294a11045a624face8ad80bc5f915466f5f</code></td>
             </tr>
             <tr>
               <td class="dl-name"><a href="https://github.com/JibidyOS/jibidyos-site/releases/download/jos-daw-beta-20261223/jos-daw-0.1.0-beta.5-vst3-macos-arm64.zip">jos-daw-0.1.0-beta.5-vst3-macos-arm64.zip</a></td>
@@ -330,8 +333,8 @@
       </ol>
       <p>Optional Linux CLI helpers: <code>bash ~/Downloads/jos-daw-0.1.0-beta.5-linux-x86_64.run --headless --verify</code> (unattended install + self-test), <code>bash ~/Downloads/jos-daw-0.1.0-beta.5-linux-x86_64.run --repair</code> (verify and restore damaged application files), and <code>jos-daw --setup --uninstall</code> (removes only installer-created files and keeps your projects and presets).</p>
 
-      <h2>Install on Windows (x64) <span class="get-badge get-badge-ci">Building · Untested</span></h2>
-      <p><strong>Building fresh Windows x64 beta.5 (~15 min — check back shortly).</strong> Once uploaded, the Windows build will be linked in the table above. It has <strong>not yet been user-tested on real Windows hardware</strong>, and because it is unsigned during beta, Windows Defender SmartScreen may display a warning.</p>
+      <h2>Install on Windows (x64) <span class="get-badge get-badge-ci">CI-checked · Untested</span></h2>
+      <p>This build passed automated CI checks, but has <strong>not yet been user-tested on real Windows hardware</strong>. Because it is unsigned during beta, Windows Defender SmartScreen may display a warning.</p>
       <ol>
         <li><strong>Installer:</strong> Run <code>jos-daw-0.1.0-beta.5-setup-win64.exe</code>. If SmartScreen shows <em>“Windows protected your PC,”</em> verify the SHA-256 hash below first, then click <strong>More info → Run anyway</strong>.</li>
         <li><strong>Portable option:</strong> Extract <code>jos-daw-0.1.0-beta.5-win64-portable.zip</code> to a writable folder and launch <code>JOS DAW.exe</code> (or run directly from that folder).</li>
